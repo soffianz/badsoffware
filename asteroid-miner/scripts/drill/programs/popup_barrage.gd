@@ -65,16 +65,16 @@ func _spawn() -> void:
 
 
 func _draw() -> void:
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = Hud.body()
 	for p in _popups:
 		var c: Vector2 = to_local(p.pos)
 		if p.state == 0:
 			var e: float = p.t * p.t
 			var off: float = -(1.0 - e) * FALL_HEIGHT
 			var r := Rect2(c + Vector2(-42, off - 26), Vector2(84, 52))
-			draw_rect(r, Palette.WINDOW_GREY)
+			draw_rect(r, Palette.BONE)
 			draw_rect(Rect2(r.position, Vector2(84, 14)), Color("#C0003A"))
-			draw_rect(Rect2(r.position + Vector2(68, 2), Vector2(12, 10)), Palette.WINDOW_GREY)
+			draw_rect(Rect2(r.position + Vector2(68, 2), Vector2(12, 10)), Palette.BONE)
 			draw_string(font, r.position + Vector2(2, 11), "Error", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 			draw_string(font, r.position + Vector2(6, 38), "Not Responding", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.BLACK)
 			draw_rect(r, Color.BLACK, false, 2.0)

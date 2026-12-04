@@ -31,6 +31,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var step: float = 96.0
+	var gc := Color(Palette.GRID, 0.5)
+	for gx in range(0, int(area.x) + 1, int(step)):
+		draw_line(Vector2(gx, 0), Vector2(gx, area.y), gc, 2.0)
+	for gy in range(0, int(area.y) + 1, int(step)):
+		draw_line(Vector2(0, gy), Vector2(area.x, gy), gc, 2.0)
 	for i in _stars.size():
 		var tw: float = 0.5 + 0.5 * sin(_t * 2.0 + _phase[i])
 		var col: Color = Palette.CYAN if i % 3 == 0 else (Palette.HOT_PINK if i % 3 == 1 else Palette.PALE_YELLOW)

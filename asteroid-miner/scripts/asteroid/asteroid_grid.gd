@@ -37,6 +37,9 @@ func _ready() -> void:
 	_sprite.texture = _texture
 	_sprite.scale = Vector2(cell_px, cell_px)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/rock.gdshader")
+	_sprite.material = mat
 	add_child(_sprite)
 	_dirty_flag.resize(count)
 	_stamp.resize(count)
@@ -66,6 +69,11 @@ func load_asteroid(n: int) -> void:
 			_corrupt_cells.append(i)
 		_image.set_pixel(i % cols, _row(i), _cell_color(i))
 	_texture.update(_image)
+
+
+## Live texture of the asteroid (used by the mini map in the drive window).
+func preview_texture() -> Texture2D:
+	return _texture
 
 
 func cleared_ratio() -> float:
@@ -223,7 +231,7 @@ func _cell_color(i: int) -> Color:
 	elif t == BlockTypes.T.ZIP:
 		base = Color.WHITE if (x + y) % 4 < 2 else Color("#9A8FB8")
 	var h: int = ((x * 73856093) ^ (y * 19349663)) & 255
-	var shade: float = 0.88 + float(h) / 255.0 * 0.17
+	var shade: float = 0.58 + float(h) / 255.0 * 0.2
 	var c: Color = Color(base.r * shade, base.g * shade, base.b * shade, 1.0)
 	var frac: float = clampf(hp[i] / _cell_max_hp(t), 0.0, 1.0)
 	return c.lerp(Palette.BG_DEEP, (1.0 - frac) * 0.6)

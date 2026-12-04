@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = Hud.body()
 	for i in MAX:
 		var l: float = _life[i]
 		if l <= 0.0:

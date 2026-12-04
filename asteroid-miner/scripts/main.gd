@@ -10,6 +10,10 @@ var _stars: Starfield
 var _floating: FloatingText
 var _flash: ColorRect
 var _hud: Label
+var drive_window: DriveWindow
+var _icons: Array[HudIconButton] = []
+var _toast_label: Label
+var _toast_tween: Tween
 var _buttons: Array[Button] = []
 var _touch_id: int = -1
 var _play_h: float = 1152.0
@@ -18,7 +22,7 @@ var _top_inset: float = 0.0
 
 func _ready() -> void:
 	var bg := ColorRect.new()
-	bg.color = Palette.BG_DEEP
+	bg.color = Palette.BG_BLACK
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -39,15 +43,32 @@ func _ready() -> void:
 	add_child(top_bar)
 	panel = ProgramsPanel.new()
 	add_child(panel)
+	drive_window = DriveWindow.new()
+	drive_window.asteroid = asteroid
+	drive_window.drill = drill
+	add_child(drive_window)
+	_add_icon("gear", "Settings arrive in Phase 7", false)
+	_add_icon("stats", "Stats arrive in Phase 7", false)
+	_add_icon("power", "Reboot.exe unlocks at drive J:\\ (Phase 6)", true)
 
 	_hud = Label.new()
-	_hud.add_theme_font_size_override("font_size", 28)
-	_hud.add_theme_color_override("font_color", Palette.CYAN)
+	_hud.add_theme_font_size_override("font_size", 24)
+	_hud.add_theme_color_override("font_color", Palette.DIM)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hud)
 	_add_button("RESET", _on_reset)
 	_add_button("NEXT", _on_next)
 	_add_button("+100KB", _on_cash)
+
+	_toast_label = Label.new()
+	_toast_label.add_theme_font_size_override("font_size", 30)
+	_toast_label.add_theme_color_override("font_color", Palette.BONE)
+	_toast_label.add_theme_color_override("font_outline_color", Palette.BG_BLACK)
+	_toast_label.add_theme_constant_override("outline_size", 8)
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.modulate.a = 0.0
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_toast_label)
 
 	_flash = ColorRect.new()
 	_flash.color = Color(Palette.CYAN, 0.0)
@@ -63,9 +84,28 @@ func _ready() -> void:
 	_respawn_drill()
 
 
+func _add_icon(kind: String, msg: String, dim: bool) -> void:
+	var b := HudIconButton.new()
+	b.kind = kind
+	b.dim = dim
+	b.pressed.connect(func() -> void: _toast(msg))
+	add_child(b)
+	_icons.append(b)
+
+
+func _toast(msg: String) -> void:
+	_toast_label.text = msg
+	_toast_label.modulate.a = 1.0
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(1.4)
+	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.4)
+
+
 func _add_button(text: String, cb: Callable) -> void:
-	var b := Win95.make_button(text, 30)
-	b.size = Vector2(170, 70)
+	var b := Hud.button(text, 26)
+	b.size = Vector2(170, 64)
 	b.pressed.connect(cb)
 	add_child(b)
 	_buttons.append(b)
@@ -78,11 +118,18 @@ func _layout() -> void:
 	var play_h: float = vp.y - panel_h
 	_play_h = play_h
 	panel.layout(Vector2(0, play_h), Vector2(vp.x, panel_h), _bottom_inset)
-	top_bar.position = Vector2(0, _top_inset + 10.0)
-	top_bar.size = Vector2(vp.x, 180)
-	_hud.position = Vector2(28, _top_inset + 190.0)
+	var dw: float = 236.0
+	drive_window.position = Vector2(vp.x - 24.0 - dw, _top_inset + 24.0)
+	drive_window.size = Vector2(dw, dw + 104.0)
+	top_bar.position = Vector2(130.0, _top_inset + 20.0)
+	top_bar.size = Vector2(vp.x - 130.0 - dw - 40.0, 200)
+	for k in _icons.size():
+		_icons[k].position = Vector2(24.0, _top_inset + 28.0 + k * 100.0)
+	_hud.position = Vector2(20, play_h - 130.0)
+	_toast_label.position = Vector2(0, play_h - 190.0)
+	_toast_label.size = Vector2(vp.x, 50)
 	for k in _buttons.size():
-		_buttons[k].position = Vector2(20 + k * 180.0, play_h - 90.0)
+		_buttons[k].position = Vector2(20 + k * 180.0, play_h - 80.0)
 	var grid_h: float = Balance.GRID_ROWS * Balance.CELL_PX
 	var s: float = clampf(play_h / grid_h, 0.5, 1.0)
 	asteroid.scale = Vector2(s, s)
