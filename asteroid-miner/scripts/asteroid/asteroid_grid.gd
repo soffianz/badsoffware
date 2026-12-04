@@ -1,0 +1,242 @@
+class_name AsteroidGrid
+extends Node2D
+## The asteroid: per-cell HP and type arrays, rendered as ONE small Image scaled up.
+## No node per block, no physics. Damage is done with maths on the grid.
+
+signal block_broken(world_pos: Vector2, type: int, value: float)
+
+var cols: int = Balance.GRID_COLS
+var rows: int = Balance.GRID_ROWS
+var cell_px: float = Balance.CELL_PX
+var number: int = 1
+var types: PackedByteArray = PackedByteArray()
+var hp: PackedFloat32Array = PackedFloat32Array()
+var total_blocks: int = 0
+var broken_blocks: int = 0
+
+var _base_hp: float = 5.0
+var _base_value: float = 1.0
+var _image: Image
+var _texture: ImageTexture
+var _sprite: Sprite2D
+var _dirty: PackedInt32Array = PackedInt32Array()
+var _dirty_flag: PackedByteArray = PackedByteArray()
+var _stamp: PackedInt32Array = PackedInt32Array()
+var _stamp_id: int = 0
+var _corrupt_cells: PackedInt32Array = PackedInt32Array()
+var _flicker_t: float = 0.0
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	var count: int = cols * rows
+	_image = Image.create(cols, rows, false, Image.FORMAT_RGBA8)
+	_texture = ImageTexture.create_from_image(_image)
+	_sprite = Sprite2D.new()
+	_sprite.centered = false
+	_sprite.texture = _texture
+	_sprite.scale = Vector2(cell_px, cell_px)
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_sprite)
+	_dirty_flag.resize(count)
+	_stamp.resize(count)
+
+
+func load_asteroid(n: int) -> void:
+	number = n
+	_base_hp = Balance.BLOCK_HP_BASE * pow(Balance.BLOCK_HP_GROWTH, n - 1)
+	_base_value = Balance.BLOCK_VALUE_BASE * pow(Balance.BLOCK_VALUE_GROWTH, n - 1)
+	types = AsteroidGen.generate(n)
+	var count: int = cols * rows
+	hp.resize(count)
+	total_blocks = 0
+	broken_blocks = 0
+	_corrupt_cells.clear()
+	_dirty.clear()
+	_dirty_flag.fill(0)
+	_image.fill(Color(0, 0, 0, 0))
+	for i in count:
+		var t: int = types[i]
+		if t == 0:
+			hp[i] = 0.0
+			continue
+		hp[i] = _cell_max_hp(t)
+		total_blocks += 1
+		if t == BlockTypes.T.CORRUPT:
+			_corrupt_cells.append(i)
+		_image.set_pixel(i % cols, _row(i), _cell_color(i))
+	_texture.update(_image)
+
+
+func cleared_ratio() -> float:
+	if total_blocks <= 0:
+		return 1.0
+	return float(broken_blocks) / float(total_blocks)
+
+
+func remaining_blocks() -> int:
+	return total_blocks - broken_blocks
+
+
+## Rectangle the asteroid grid occupies, in world (canvas) coordinates.
+func grid_rect() -> Rect2:
+	return Rect2(global_position, Vector2(cols, rows) * _wpx())
+
+
+## Damage every block whose centre is inside the circle. `amount` is per block.
+func damage_area(center_world: Vector2, radius: float, amount: float) -> void:
+	var c: Vector2 = to_local(center_world) / cell_px
+	var r: float = radius / _wpx()
+	var r2: float = r * r
+	var x0: int = maxi(0, floori(c.x - r))
+	var x1: int = mini(cols - 1, ceili(c.x + r))
+	var y0: int = maxi(0, floori(c.y - r))
+	var y1: int = mini(rows - 1, ceili(c.y + r))
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var dx: float = x + 0.5 - c.x
+			var dy: float = y + 0.5 - c.y
+			if dx * dx + dy * dy <= r2:
+				_damage_cell(y * cols + x, amount)
+
+
+## Damage every block within half_width of the segment a to b (each block hit once).
+func damage_line(a_world: Vector2, b_world: Vector2, half_width: float, amount: float) -> void:
+	var s: float = _wpx()
+	var a: Vector2 = to_local(a_world) / cell_px
+	var b: Vector2 = to_local(b_world) / cell_px
+	var hw: float = half_width / s
+	var hw2: float = hw * hw
+	var seg_len: float = a.distance_to(b)
+	var steps: int = maxi(1, ceili(seg_len / 0.5))
+	_stamp_id += 1
+	for k in range(steps + 1):
+		var p: Vector2 = a.lerp(b, float(k) / float(steps))
+		var x0: int = maxi(0, floori(p.x - hw))
+		var x1: int = mini(cols - 1, ceili(p.x + hw))
+		var y0: int = maxi(0, floori(p.y - hw))
+		var y1: int = mini(rows - 1, ceili(p.y + hw))
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var dx: float = x + 0.5 - p.x
+				var dy: float = y + 0.5 - p.y
+				if dx * dx + dy * dy > hw2:
+					continue
+				var idx: int = y * cols + x
+				if _stamp[idx] == _stamp_id:
+					continue
+				_stamp[idx] = _stamp_id
+				_damage_cell(idx, amount)
+
+
+## How many solid blocks are inside the circle (used by the drill's auto-steering).
+func count_blocks(center_world: Vector2, radius: float) -> int:
+	var c: Vector2 = to_local(center_world) / cell_px
+	var r: float = radius / _wpx()
+	var r2: float = r * r
+	var x0: int = maxi(0, floori(c.x - r))
+	var x1: int = mini(cols - 1, ceili(c.x + r))
+	var y0: int = maxi(0, floori(c.y - r))
+	var y1: int = mini(rows - 1, ceili(c.y + r))
+	var n: int = 0
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var dx: float = x + 0.5 - c.x
+			var dy: float = y + 0.5 - c.y
+			if dx * dx + dy * dy <= r2 and types[y * cols + x] != 0:
+				n += 1
+	return n
+
+
+## World position of a random remaining block, or Vector2.INF if none left.
+func random_solid_pos(rng: RandomNumberGenerator) -> Vector2:
+	if remaining_blocks() <= 0:
+		return Vector2.INF
+	var count: int = cols * rows
+	for k in 40:
+		var i: int = rng.randi() % count
+		if types[i] != 0:
+			return _cell_world_center(i)
+	var start: int = rng.randi() % count
+	for k in count:
+		var j: int = (start + k) % count
+		if types[j] != 0:
+			return _cell_world_center(j)
+	return Vector2.INF
+
+
+func _process(delta: float) -> void:
+	_flicker_t += delta
+	if _flicker_t >= 0.12:
+		_flicker_t = 0.0
+		for i in _corrupt_cells:
+			if types[i] == BlockTypes.T.CORRUPT:
+				_mark_dirty(i)
+	if _dirty.is_empty():
+		return
+	for i in _dirty:
+		_image.set_pixel(i % cols, _row(i), _cell_color(i))
+		_dirty_flag[i] = 0
+	_dirty.clear()
+	_texture.update(_image)
+
+
+func _damage_cell(i: int, amount: float) -> void:
+	if types[i] == 0:
+		return
+	hp[i] -= amount
+	if hp[i] <= 0.0:
+		_break(i)
+	else:
+		_mark_dirty(i)
+
+
+func _break(i: int) -> void:
+	var t: int = types[i]
+	var value: float = _base_value * BlockTypes.VALUE_MULT[t]
+	types[i] = 0
+	hp[i] = 0.0
+	broken_blocks += 1
+	_mark_dirty(i)
+	block_broken.emit(_cell_world_center(i), t, value)
+
+
+func _mark_dirty(i: int) -> void:
+	if _dirty_flag[i] == 0:
+		_dirty_flag[i] = 1
+		_dirty.append(i)
+
+
+func _cell_max_hp(t: int) -> float:
+	return _base_hp * BlockTypes.HP_MULT[t]
+
+
+func _cell_color(i: int) -> Color:
+	var t: int = types[i]
+	if t == 0:
+		return Color(0, 0, 0, 0)
+	var x: int = i % cols
+	var y: int = _row(i)
+	var base: Color = BlockTypes.COLORS[t]
+	if t == BlockTypes.T.CORRUPT:
+		base = BlockTypes.GLITCH_COLORS[_rng.randi() % BlockTypes.GLITCH_COLORS.size()]
+	elif t == BlockTypes.T.ZIP:
+		base = Color.WHITE if (x + y) % 4 < 2 else Color("#9A8FB8")
+	var h: int = ((x * 73856093) ^ (y * 19349663)) & 255
+	var shade: float = 0.88 + float(h) / 255.0 * 0.17
+	var c: Color = Color(base.r * shade, base.g * shade, base.b * shade, 1.0)
+	var frac: float = clampf(hp[i] / _cell_max_hp(t), 0.0, 1.0)
+	return c.lerp(Palette.BG_DEEP, (1.0 - frac) * 0.6)
+
+
+func _cell_world_center(i: int) -> Vector2:
+	return to_global(Vector2(i % cols + 0.5, _row(i) + 0.5) * cell_px)
+
+
+func _wpx() -> float:
+	return cell_px * global_scale.x
+
+
+@warning_ignore("integer_division")
+func _row(i: int) -> int:
+	return i / cols
