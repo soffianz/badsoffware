@@ -1,7 +1,8 @@
 class_name Drill
 extends Node2D
-## The probe. AUTO: wanders toward dense clusters. DRAG: follows the finger.
-## After release it HOLDs for a couple of seconds, then goes back to AUTO.
+## The ship. It flies in open space AROUND the asteroid and cannot enter solid blocks.
+## It presses toward a dense cluster, the beam carves a tunnel, and it follows the tunnel in.
+## AUTO: picks clusters itself. DRAG: follows the finger. After release it HOLDs, then AUTO.
 
 enum Mode { AUTO, DRAG, HOLD }
 
@@ -9,10 +10,15 @@ var asteroid: AsteroidGrid
 var range_px: float = Balance.DRILL_RANGE
 var speed_mult: float = 1.0
 var mode: Mode = Mode.AUTO
+var bounds: Rect2 = Rect2(0, 0, 1080, 1152)   # open space the ship may fly in
 
 var _vel: Vector2 = Vector2.ZERO
 var _target: Vector2 = Vector2.INF
-var _retarget_t: float = 0.0
+var _think_t: float = 0.0
+var _pick_age: float = 0.0
+var _stuck_t: float = 0.0
+var _detour_left: float = 0.0
+var _last_pos: Vector2 = Vector2.ZERO
 var _drag_target: Vector2 = Vector2.ZERO
 var _hold_left: float = 0.0
 var _ring_angle: float = 0.0
@@ -42,6 +48,17 @@ func _ready() -> void:
 	add_child(_trail)
 
 
+func reset_state(spawn: Vector2) -> void:
+	global_position = spawn
+	_last_pos = spawn
+	_vel = Vector2.ZERO
+	_target = Vector2.INF
+	_stuck_t = 0.0
+	_detour_left = 0.0
+	mode = Mode.AUTO
+	_trail.clear_points()
+
+
 func start_drag(pos: Vector2) -> void:
 	mode = Mode.DRAG
 	_drag_target = pos
@@ -64,59 +81,110 @@ func _process(delta: float) -> void:
 		Mode.AUTO:
 			_auto_move(delta)
 		Mode.DRAG:
-			global_position = global_position.lerp(_drag_target, 1.0 - exp(-12.0 * delta))
+			var want: Vector2 = global_position.lerp(_drag_target, 1.0 - exp(-12.0 * delta))
+			_move(want - global_position)
 		Mode.HOLD:
 			_hold_left -= delta
 			if _hold_left <= 0.0:
 				mode = Mode.AUTO
 				_target = Vector2.INF
-	_keep_inside()
 	_update_trail()
 	queue_redraw()
 
 
 func _auto_move(delta: float) -> void:
-	_retarget_t -= delta
-	if _target == Vector2.INF or global_position.distance_to(_target) < 24.0 or _retarget_t <= 0.0:
-		_pick_target()
-		_retarget_t = Balance.DRILL_RETARGET_SECONDS
+	_think_t -= delta
+	if _think_t <= 0.0:
+		_think_t = 0.4
+		_think()
 	if _target == Vector2.INF:
+		_vel = _vel.lerp(Vector2.ZERO, 1.0 - exp(-4.0 * delta))
 		return
 	var dir: Vector2 = (_target - global_position).normalized()
 	_vel = _vel.lerp(dir * Balance.DRILL_SPEED * speed_mult, 1.0 - exp(-3.0 * delta))
-	global_position += _vel * delta
+	_move(_vel * delta)
 
 
-## Sample a few random spots, steer to the one with the most blocks in range.
+## Decide what to do every 0.4s: keep drilling here, find a new cluster, or detour round the rock.
+func _think() -> void:
+	var moved: float = global_position.distance_to(_last_pos)
+	_last_pos = global_position
+	_pick_age += 0.4
+	var local: int = asteroid.count_blocks(global_position, range_px * 0.9)
+	if _detour_left > 0.0:
+		_detour_left -= 0.4
+		if _detour_left <= 0.0 or global_position.distance_to(_target) < 40.0:
+			_detour_left = 0.0
+			_target = Vector2.INF
+		else:
+			return
+	if local >= Balance.DRILL_MIN_LOCAL_BLOCKS:
+		_stuck_t = 0.0
+		if _target == Vector2.INF:
+			_pick_target()
+		return
+	# Nothing much in range here: move on.
+	_stuck_t = _stuck_t + 0.4 if moved < 8.0 else 0.0
+	if _stuck_t >= 1.2:
+		_start_detour()
+	elif _target == Vector2.INF or _pick_age >= 1.2 or global_position.distance_to(_target) < 40.0:
+		_pick_target()
+
+
+## Sample a few random remaining blocks, head for the one with the most blocks around it.
 func _pick_target() -> void:
+	_pick_age = 0.0
 	var best: Vector2 = Vector2.INF
 	var best_score: float = -INF
 	for k in Balance.DRILL_SAMPLES:
 		var p: Vector2 = asteroid.random_solid_pos(_rng)
 		if p == Vector2.INF:
 			break
-		var score: float = float(asteroid.count_blocks(p, range_px * 0.9)) - global_position.distance_to(p) * 0.01
+		var score: float = float(asteroid.count_blocks(p, range_px * 0.9)) - global_position.distance_to(p) * 0.02
 		if score > best_score:
 			best_score = score
 			best = p
 	_target = best
 
 
-func _keep_inside() -> void:
-	var r: Rect2 = asteroid.grid_rect()
+## Stuck behind rock: fly to a random open point in space, then pick again.
+func _start_detour() -> void:
+	_stuck_t = 0.0
+	for k in 30:
+		var p: Vector2 = Vector2(
+			_rng.randf_range(bounds.position.x, bounds.end.x),
+			_rng.randf_range(bounds.position.y, bounds.end.y))
+		if not _blocked(p):
+			_target = p
+			_detour_left = 3.0
+			return
+	_target = Vector2.INF
+
+
+func _blocked(p: Vector2) -> bool:
+	return asteroid.count_blocks(p, Balance.DRILL_BODY_RADIUS) > 0
+
+
+## Move by `step`, sliding along solid blocks instead of entering them, and stay in bounds.
+func _move(step: Vector2) -> void:
+	var n: int = maxi(1, ceili(step.length() / 5.0))
+	var sub: Vector2 = step / float(n)
 	var p: Vector2 = global_position
-	if p.x < r.position.x:
-		p.x = r.position.x
-		_vel.x = absf(_vel.x)
-	elif p.x > r.end.x:
-		p.x = r.end.x
-		_vel.x = -absf(_vel.x)
-	if p.y < r.position.y:
-		p.y = r.position.y
-		_vel.y = absf(_vel.y)
-	elif p.y > r.end.y:
-		p.y = r.end.y
-		_vel.y = -absf(_vel.y)
+	for k in n:
+		var np: Vector2 = p + sub
+		if not _blocked(np):
+			p = np
+		elif not _blocked(Vector2(p.x + sub.x, p.y)):
+			p.x += sub.x
+			_vel.y = 0.0
+		elif not _blocked(Vector2(p.x, p.y + sub.y)):
+			p.y += sub.y
+			_vel.x = 0.0
+		else:
+			_vel = Vector2.ZERO
+			break
+	p.x = clampf(p.x, bounds.position.x, bounds.end.x)
+	p.y = clampf(p.y, bounds.position.y, bounds.end.y)
 	global_position = p
 
 

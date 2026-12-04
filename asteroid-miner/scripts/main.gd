@@ -9,6 +9,8 @@ var _buttons: Array[Button] = []
 var _touch_id: int = -1
 var _number: int = 1
 var _panel: ColorRect
+var _stars: Starfield
+var _play_h: float = 1152.0
 
 
 func _ready() -> void:
@@ -30,6 +32,8 @@ func _ready() -> void:
 	plabel.position = Vector2(40, 40)
 	_panel.add_child(plabel)
 
+	_stars = Starfield.new()
+	add_child(_stars)
 	asteroid = AsteroidGrid.new()
 	add_child(asteroid)
 	fx = BreakFx.new()
@@ -54,7 +58,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 	asteroid.load_asteroid(_number)
-	drill.global_position = asteroid.grid_rect().get_center()
+	_respawn_drill()
 
 
 func _add_button(text: String, pos: Vector2, cb: Callable) -> void:
@@ -79,6 +83,17 @@ func _layout() -> void:
 	asteroid.scale = Vector2(s, s)
 	var grid_size: Vector2 = Vector2(Balance.GRID_COLS, Balance.GRID_ROWS) * Balance.CELL_PX * s
 	asteroid.position = Vector2((vp.x - grid_size.x) * 0.5, (play_h - grid_size.y) * 0.5)
+	_play_h = play_h
+	_stars.setup(Vector2(vp.x, play_h))
+	if drill != null:
+		drill.bounds = Rect2(20.0, 20.0, vp.x - 40.0, play_h - 40.0)
+
+
+## The ship starts in open space above the rock.
+func _respawn_drill() -> void:
+	var vp: Vector2 = get_viewport_rect().size
+	drill.bounds = Rect2(20.0, 20.0, vp.x - 40.0, _play_h - 40.0)
+	drill.reset_state(Vector2(vp.x * 0.5, 70.0))
 
 
 func _on_block_broken(world_pos: Vector2, type: int, _value: float) -> void:
@@ -87,11 +102,13 @@ func _on_block_broken(world_pos: Vector2, type: int, _value: float) -> void:
 
 func _on_reset() -> void:
 	asteroid.load_asteroid(_number)
+	_respawn_drill()
 
 
 func _on_next() -> void:
 	_number += 1
 	asteroid.load_asteroid(_number)
+	_respawn_drill()
 
 
 func _process(_delta: float) -> void:
