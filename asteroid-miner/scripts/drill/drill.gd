@@ -46,6 +46,13 @@ func _ready() -> void:
 	grad.set_color(1, Color(Palette.HOT_PINK, 0.8))
 	_trail.gradient = grad
 	add_child(_trail)
+	var progs: Array[ProgramBase] = [
+		CursorBeam.new(), LoadingRing.new(), Boomerang.new(), PopupBarrage.new(), BlueScreenNova.new(),
+	]
+	for i in progs.size():
+		progs[i].drill = self
+		progs[i].index = i
+		add_child(progs[i])
 
 
 func reset_state(spawn: Vector2) -> void:

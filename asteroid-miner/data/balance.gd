@@ -47,13 +47,42 @@ const DRILL_BODY_RADIUS: float = 14.0   # ship collision radius, it cannot enter
 const DRILL_MIN_LOCAL_BLOCKS: int = 6   # fewer blocks than this in range = go find more
 const STAR_COUNT: int = 70
 
-# --- Cursor Beam ---
-const CURSOR_BEAM_BASE_DPS: float = 3.0
-const CURSOR_BEAM_ROT_SPEED: float = 2.0   # rad/s
-const BEAM_HALF_WIDTH: float = 12.0        # px
-# Phase 1 only: no economy yet, so crank damage to see the asteroid get eaten.
-# Remove (set to 1.0) in Phase 2.
-const PHASE1_TEST_DPS_MULT: float = 15.0
+# --- Economy ---
+const ZIP_BONUS_SECONDS: float = 30.0     # .zip pays this many seconds of current income
+const ZIP_MIN_BLOCKS: float = 10.0        # ...but never less than this many base blocks
+const CORRUPT_BUFF_SECONDS: float = 10.0
+const CORRUPT_INCOME_MULT: float = 2.0
+const CURSOR_BEAM_LEVEL_COST: float = 10.0   # Cursor Beam is free at Lv.1, this is its upgrade cost base
+const PHASE2_AUTO_NEXT: bool = true          # temporary: Phase 3 replaces this with the jump button
+
+# --- Programs ---
+# "DPS" = damage per second dealt to EACH block the program is touching.
+# HIT_SCALE = how much of that DPS really lands on a typical block (coverage, overlap, uptime).
+# These five numbers set the whole pace of the game. Tuned with a bot: drive 10 in about 15 min (bot), 25-40 min (human).
+const CURSOR_BEAM_ROT_SPEED: float = 1.6   # rad/s
+const BEAM_HALF_WIDTH: float = 14.0        # px
+const BEAM_HIT_SCALE: float = 0.25
+
+const RING_ORBS: int = 3
+const RING_RADIUS_FRAC: float = 0.62       # of drill range
+const RING_SPEED: float = 2.6              # rad/s
+const RING_ORB_RADIUS: float = 26.0
+const RING_HIT_SCALE: float = 0.04
+
+const BOOMERANG_COOLDOWN: float = 0.5
+const BOOMERANG_DURATION: float = 1.7
+const BOOMERANG_MAX_DIST: float = 420.0
+const BOOMERANG_RADIUS: float = 38.0
+const BOOMERANG_HIT_SCALE: float = 0.025
+
+const POPUP_INTERVAL: float = 0.7
+const POPUP_RADIUS: float = 58.0
+const POPUP_MAX_DIST: float = 380.0
+const POPUP_HIT_SCALE: float = 0.009         # each blast deals dps * interval * this
+
+const NOVA_PERIOD: float = 4.0
+const NOVA_RADIUS: float = 300.0
+const NOVA_HIT_SCALE: float = 0.003          # each pulse deals dps * period * this
 
 # --- Break particles ---
 const FX_MAX_PARTICLES: int = 700

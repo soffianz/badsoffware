@@ -1,21 +1,15 @@
 class_name CursorBeam
-extends Node2D
+extends ProgramBase
 ## Program 1: a short laser line from the drill that rotates slowly.
 
-var drill: Drill
-var level: int = 1
 var _angle: float = 0.0
 
 
-func dps() -> float:
-	return Balance.CURSOR_BEAM_BASE_DPS * level * Balance.PHASE1_TEST_DPS_MULT
-
-
-func _process(delta: float) -> void:
+func _run(delta: float) -> void:
 	_angle += Balance.CURSOR_BEAM_ROT_SPEED * delta
 	var a: Vector2 = drill.global_position
 	var b: Vector2 = a + Vector2.from_angle(_angle) * drill.range_px
-	drill.asteroid.damage_line(a, b, Balance.BEAM_HALF_WIDTH, dps() * delta)
+	drill.asteroid.damage_line(a, b, Balance.BEAM_HALF_WIDTH, dps() * delta * Balance.BEAM_HIT_SCALE)
 	queue_redraw()
 
 
