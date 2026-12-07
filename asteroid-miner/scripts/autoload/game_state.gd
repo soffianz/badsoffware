@@ -24,6 +24,9 @@ var shard_mult: float = 1.0        # Reboot
 var dps_skill_mult: float = 1.0    # Overclock
 var income_skill_mult: float = 1.0 # Ctrl+A
 var corrupt_left: float = 0.0      # CORRUPT block buff timer
+var buff_dps_left: float = 0.0     # mystery box power-ups
+var buff_income_left: float = 0.0
+var buff_speed_left: float = 0.0
 
 var _buckets: PackedFloat64Array = PackedFloat64Array()
 var _bucket_idx: int = 0
@@ -37,6 +40,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if corrupt_left > 0.0:
 		corrupt_left = maxf(0.0, corrupt_left - delta)
+	buff_dps_left = maxf(0.0, buff_dps_left - delta)
+	buff_income_left = maxf(0.0, buff_income_left - delta)
+	buff_speed_left = maxf(0.0, buff_speed_left - delta)
 	_bucket_t += delta
 	while _bucket_t >= 1.0:
 		_bucket_t -= 1.0
@@ -48,11 +54,20 @@ func income_mult() -> float:
 	var m: float = shard_mult * income_skill_mult
 	if corrupt_left > 0.0:
 		m *= Balance.CORRUPT_INCOME_MULT
+	if buff_income_left > 0.0:
+		m *= Balance.POWERUP_INCOME_MULT
 	return m
 
 
 func global_dps_mult() -> float:
-	return shard_mult * dps_skill_mult
+	var m: float = shard_mult * dps_skill_mult
+	if buff_dps_left > 0.0:
+		m *= Balance.POWERUP_DPS_MULT
+	return m
+
+
+func speed_buff_mult() -> float:
+	return Balance.POWERUP_SPEED_MULT if buff_speed_left > 0.0 else 1.0
 
 
 func program_dps(i: int) -> float:
@@ -143,3 +158,21 @@ func _max_affordable(c0: float) -> int:
 	while n > 0 and _sum_cost(c0, n) > bytes:
 		n -= 1
 	return n
+
+
+## Mystery box reward: coins (Bytes for upgrades) or a timed power-up. Returns text to show.
+func grant_mystery(world_pos: Vector2) -> String:
+	var r: float = randf()
+	if r < 0.4:
+		var floor_amt: float = Balance.BLOCK_VALUE_BASE * pow(Balance.BLOCK_VALUE_GROWTH, asteroid_number - 1) * Balance.MYSTERY_COIN_MIN_BLOCKS
+		var amt: float = maxf(income_per_sec(30) * Balance.MYSTERY_COIN_SECONDS, floor_amt)
+		add_bytes(amt, world_pos, false)
+		return "MYSTERY BOX: +%s" % NumFmt.fmt(amt)
+	if r < 0.6:
+		buff_dps_left = Balance.POWERUP_SECONDS
+		return "POWER-UP: x%d DPS for %ds" % [int(Balance.POWERUP_DPS_MULT), int(Balance.POWERUP_SECONDS)]
+	if r < 0.8:
+		buff_income_left = Balance.POWERUP_SECONDS
+		return "POWER-UP: x%d Bytes for %ds" % [int(Balance.POWERUP_INCOME_MULT), int(Balance.POWERUP_SECONDS)]
+	buff_speed_left = Balance.POWERUP_SECONDS
+	return "POWER-UP: ship speed x%.1f for %ds" % [Balance.POWERUP_SPEED_MULT, int(Balance.POWERUP_SECONDS)]

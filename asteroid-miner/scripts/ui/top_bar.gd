@@ -5,6 +5,7 @@ extends Control
 var _bytes: Label
 var _mult: Label
 var _rate: Label
+var _buffs: Label
 
 
 func _ready() -> void:
@@ -12,11 +13,12 @@ func _ready() -> void:
 	_bytes = _label(Hud.title(), 40, Color.WHITE, 20.0)
 	_mult = _label(Hud.title(), 28, Palette.HOT_PINK, 100.0)
 	_rate = _label(Hud.body(), 30, Palette.MINT, 156.0)
+	_buffs = _label(Hud.body(), 26, Palette.PALE_YELLOW, 196.0)
 	resized.connect(_fit)
 
 
 func _fit() -> void:
-	for l in [_bytes, _mult, _rate]:
+	for l in [_bytes, _mult, _rate, _buffs]:
 		l.size.x = size.x
 
 
@@ -41,3 +43,11 @@ func _process(_delta: float) -> void:
 	if GameState.corrupt_left > 0.0:
 		s += "  CORRUPT x%d %ds" % [int(Balance.CORRUPT_INCOME_MULT), ceili(GameState.corrupt_left)]
 	_rate.text = s
+	var parts: Array[String] = []
+	if GameState.buff_dps_left > 0.0:
+		parts.append("DPS x%d %ds" % [int(Balance.POWERUP_DPS_MULT), ceili(GameState.buff_dps_left)])
+	if GameState.buff_income_left > 0.0:
+		parts.append("BYTES x%d %ds" % [int(Balance.POWERUP_INCOME_MULT), ceili(GameState.buff_income_left)])
+	if GameState.buff_speed_left > 0.0:
+		parts.append("SPEED x%.1f %ds" % [Balance.POWERUP_SPEED_MULT, ceili(GameState.buff_speed_left)])
+	_buffs.text = "  ".join(parts)

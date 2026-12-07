@@ -108,7 +108,7 @@ func _auto_move(delta: float) -> void:
 		_vel = _vel.lerp(Vector2.ZERO, 1.0 - exp(-4.0 * delta))
 		return
 	var dir: Vector2 = (_target - global_position).normalized()
-	_vel = _vel.lerp(dir * Balance.DRILL_SPEED * speed_mult, 1.0 - exp(-3.0 * delta))
+	_vel = _vel.lerp(dir * Balance.DRILL_SPEED * speed_mult * GameState.speed_buff_mult(), 1.0 - exp(-3.0 * delta))
 	_move(_vel * delta)
 
 

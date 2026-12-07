@@ -21,7 +21,7 @@ const OFFLINE_RATE: float = 0.5
 # --- Layout (Phase 1) ---
 const VIEW_W: float = 1080.0
 const PANEL_RATIO: float = 0.4          # bottom UI panel share of screen height
-const CELL_PX: float = 36.0             # chunky zoomed-in blocks; the rock is bigger than the screen, camera follows the ship
+const CELL_PX: float = 43.2             # chunky zoomed-in blocks; the rock is bigger than the screen, camera follows the ship
 const WORLD_MARGIN: float = 420.0       # open space around the rock the ship can fly in
 const CAMERA_FOLLOW: float = 4.0
 const SKILL_ROW_H: float = 116.0
@@ -43,7 +43,7 @@ const CHANCE_CORRUPT: float = 0.01
 
 # --- Drill ---
 const DRILL_RANGE: float = 5.0 * CELL_PX   # ring radius and beam length
-const DRILL_SPEED: float = 300.0        # px/s
+const DRILL_SPEED: float = 8.0 * CELL_PX   # px/s
 const DRAG_HOLD_SECONDS: float = 2.0
 const DRILL_RETARGET_SECONDS: float = 2.5
 const DRILL_SAMPLES: int = 14
@@ -91,3 +91,15 @@ const NOVA_HIT_SCALE: float = 0.025          # each pulse deals dps * period * t
 # --- Break particles ---
 const FX_MAX_PARTICLES: int = 700
 const FX_PER_BLOCK: int = 3
+
+# --- Mystery box (tap it): random coins or a timed power-up ---
+const MYSTERY_FIRST_SECONDS: float = 25.0
+const MYSTERY_MIN_SECONDS: float = 50.0
+const MYSTERY_MAX_SECONDS: float = 80.0
+const MYSTERY_LIFE: float = 30.0
+const MYSTERY_COIN_SECONDS: float = 60.0    # coins = this many seconds of income...
+const MYSTERY_COIN_MIN_BLOCKS: float = 30.0 # ...but never less than this many base blocks
+const POWERUP_SECONDS: float = 20.0
+const POWERUP_DPS_MULT: float = 2.0
+const POWERUP_INCOME_MULT: float = 2.0
+const POWERUP_SPEED_MULT: float = 1.5

@@ -15,6 +15,9 @@ var _depth: PackedByteArray = PackedByteArray()
 var total_blocks: int = 0
 var broken_blocks: int = 0
 
+const GREEN_RIM: Color = Color("#86FFC8")
+const GREEN_CORE: Color = Color("#04271C")
+
 var _base_hp: float = 5.0
 var _base_value: float = 1.0
 var _image: Image
@@ -234,9 +237,15 @@ func _cell_color(i: int) -> Color:
 		base = Color.WHITE if (x + y) % 4 < 2 else Color("#9A8FB8")
 	var h: int = ((x * 73856093) ^ (y * 19349663)) & 255
 	var d: float = float(_depth[i]) / 255.0
-	var vary: float = 0.9 + float(h) / 255.0 * 0.2
-	var shade: float = (0.26 + 0.62 * pow(1.0 - d, 1.3)) * vary   # bright rim, dark core
-	var c: Color = Color(base.r * shade, base.g * shade, base.b * shade, 1.0)
+	var vary: float = 0.92 + float(h) / 255.0 * 0.16
+	# Green gradient: bright mint rim fading to a deep green core, lit from the top.
+	var g: Color = GREEN_RIM.lerp(GREEN_CORE, pow(d, 0.7))
+	var light: float = 1.12 - 0.3 * float(y) / float(rows)
+	g = Color(g.r * light, g.g * light, g.b * light, 1.0)
+	var ore_shade: float = 0.6 + 0.4 * (1.0 - d)
+	var ore: Color = Color(base.r * ore_shade, base.g * ore_shade, base.b * ore_shade, 1.0)
+	var c: Color = g.lerp(ore, BlockTypes.TYPE_MIX[t])
+	c = Color(minf(c.r * vary, 1.0), minf(c.g * vary, 1.0), minf(c.b * vary, 1.0), 1.0)
 	var frac: float = clampf(hp[i] / _cell_max_hp(t), 0.0, 1.0)
 	return c.lerp(Palette.BG_DEEP, (1.0 - frac) * 0.6)
 

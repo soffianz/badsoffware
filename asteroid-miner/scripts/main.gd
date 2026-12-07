@@ -30,6 +30,8 @@ var _cam: Vector2 = Vector2.ZERO
 var _snap_cam: bool = true
 var _auto_jump_t: float = 0.0
 var _pulse: float = 0.0
+var _box: MysteryBox
+var _box_timer: float = Balance.MYSTERY_FIRST_SECONDS
 
 
 func _ready() -> void:
@@ -265,6 +267,7 @@ func _on_cash() -> void:
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	_update_mystery(delta)
 	_hud.text = "%d fps" % Engine.get_frames_per_second()
 	var ready: bool = _can_jump()
 	jump_btn.disabled = not ready
@@ -277,6 +280,40 @@ func _process(delta: float) -> void:
 			_try_jump()
 	else:
 		_auto_jump_t = 0.0
+
+
+func _update_mystery(delta: float) -> void:
+	if is_instance_valid(_box):
+		return
+	_box_timer -= delta
+	if _box_timer > 0.0:
+		return
+	# spawn somewhere visible, in open space (not on the rock)
+	var vr: Rect2 = drive_window.view_rect
+	var view := Rect2(vr.position + Vector2(130.0, 280.0), vr.size - Vector2(260.0, 280.0 + 130.0))   # clear of the HUD
+	if view.size.x <= 0.0 or view.size.y <= 0.0:
+		return
+	for k in 25:
+		var p := Vector2(randf_range(view.position.x, view.end.x), randf_range(view.position.y, view.end.y))
+		if asteroid.count_blocks(p, 80.0) == 0:
+			_box = MysteryBox.new()
+			add_child(_box)
+			_box.global_position = p
+			_box.expired.connect(_on_box_expired)
+			return
+	_box_timer = 2.0   # no free spot in view right now, try again shortly
+
+
+func _on_box_expired() -> void:
+	_box_timer = randf_range(Balance.MYSTERY_MIN_SECONDS, Balance.MYSTERY_MAX_SECONDS)
+
+
+func _collect_box() -> void:
+	var pos: Vector2 = _box.global_position
+	_toast(GameState.grant_mystery(pos))
+	fx.burst(pos, Palette.PALE_YELLOW, 40)
+	_box.queue_free()
+	_on_box_expired()
 
 
 func _update_camera(delta: float) -> void:
@@ -304,6 +341,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t: InputEventScreenTouch = event
 		if t.pressed:
+			if is_instance_valid(_box) and _is_play_touch(t.position) and _box.hit(_to_world(t.position)):
+				_collect_box()
+				return
 			if _touch_id == -1 and _is_play_touch(t.position):
 				_touch_id = t.index
 				drill.start_drag(_to_world(t.position))

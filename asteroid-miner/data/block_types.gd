@@ -21,3 +21,6 @@ const COLORS: Array[Color] = [
 const GLITCH_COLORS: Array[Color] = [
 	Color("#FF71CE"), Color("#01CDFE"), Color("#05FFA1"), Color("#FFFFFF"), Color("#1A0B2E"), Color("#B967FF"),
 ]
+
+# How much of the file-type colour shows through the green rock gradient (txt = pure gradient).
+const TYPE_MIX: Array[float] = [0.0, 0.0, 0.55, 0.6, 0.85, 0.75, 0.9, 0.9]

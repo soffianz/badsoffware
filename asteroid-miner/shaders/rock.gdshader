@@ -4,7 +4,7 @@ shader_type canvas_item;
 uniform float cell_px = 36.0;
 uniform float line_px = 4.0;
 uniform float glow_px = 16.0;
-uniform vec3 line_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 line_color : source_color = vec3(0.88, 1.0, 0.94);
 uniform float halo_alpha = 0.30;
 
 void fragment() {

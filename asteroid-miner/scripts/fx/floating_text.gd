@@ -3,7 +3,7 @@ extends Node2D
 ## Pooled floating "+18.1 KB" numbers. Many hits in one area get merged into one number per 0.25s.
 
 const MAX: int = 32
-const BUCKET: float = 110.0
+const BUCKET: float = 130.0
 const FLUSH: float = 0.25
 const LIFE: float = 0.9
 
