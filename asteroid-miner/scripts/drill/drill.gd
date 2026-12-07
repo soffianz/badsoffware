@@ -22,13 +22,10 @@ var _last_pos: Vector2 = Vector2.ZERO
 var _drag_target: Vector2 = Vector2.ZERO
 var _hold_left: float = 0.0
 var _ring_angle: float = 0.0
+var _pulse_t: float = 0.0
 var _trail: Line2D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-const ARROW: PackedVector2Array = [
-	Vector2(0, 0), Vector2(0, 40), Vector2(11, 30), Vector2(19, 46),
-	Vector2(27, 42), Vector2(19, 27), Vector2(33, 27),
-]
 
 
 func _ready() -> void:
@@ -84,6 +81,7 @@ func end_drag() -> void:
 
 func _process(delta: float) -> void:
 	_ring_angle += delta * 1.2
+	_pulse_t += delta
 	match mode:
 		Mode.AUTO:
 			_auto_move(delta)
@@ -208,12 +206,11 @@ func _draw() -> void:
 	for k in dashes:
 		var a0: float = _ring_angle + k * step
 		draw_arc(Vector2.ZERO, range_px, a0, a0 + step * 0.55, 6, Color(Palette.CYAN, 0.7), 3.0)
-	# cursor arrow with a pink offset shadow
-	var shadow := PackedVector2Array()
-	for v in ARROW:
-		shadow.append(v + Vector2(3, 3))
-	draw_colored_polygon(shadow, Palette.HOT_PINK)
-	draw_colored_polygon(ARROW, Palette.BG_DEEP)
-	var outline := ARROW.duplicate()
-	outline.append(ARROW[0])
-	draw_polyline(outline, Palette.CYAN, 3.0)
+	# pulsing glowing orb
+	var pulse: float = 0.5 + 0.5 * sin(_pulse_t * 4.0)
+	var r: float = Balance.DRILL_BODY_RADIUS
+	draw_circle(Vector2.ZERO, r * (3.2 + 0.5 * pulse), Color(Palette.HOT_PINK, 0.07))
+	draw_circle(Vector2.ZERO, r * (2.3 + 0.35 * pulse), Color(Palette.HOT_PINK, 0.14))
+	draw_circle(Vector2.ZERO, r * (1.5 + 0.2 * pulse), Color(Palette.HOT_PINK, 0.35))
+	draw_circle(Vector2.ZERO, r * (1.0 + 0.08 * pulse), Color(1.0, 0.82, 0.95, 0.95))
+	draw_circle(Vector2.ZERO, r * 0.55, Color.WHITE)
