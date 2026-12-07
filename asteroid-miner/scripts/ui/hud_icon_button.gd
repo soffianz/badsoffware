@@ -1,8 +1,10 @@
 class_name HudIconButton
 extends Button
-## Square bordered icon button with a drawn glyph: "gear", "stats", "power".
+## Square bordered icon button with a drawn glyph.
+## kinds: gear, clip, power, jump, auto
 
 var kind: String = "gear"
+var accent: Color = Palette.CYAN
 var dim: bool = false
 var _glyph: Glyph
 
@@ -21,22 +23,33 @@ class Glyph extends Control:
 					var d: Vector2 = Vector2.from_angle(TAU * k / 8.0)
 					draw_line(c + d * s * 0.5, c + d * s * 0.72, col, 7.0)
 				draw_circle(c, s * 0.14, col)
-			"stats":
+			"clip":
+				draw_rect(Rect2(c + Vector2(-s * 0.5, -s * 0.55), Vector2(s, s * 1.2)), col, false, 5.0)
+				draw_rect(Rect2(c + Vector2(-s * 0.22, -s * 0.7), Vector2(s * 0.44, s * 0.28)), col)
 				for k in 3:
-					var h: float = s * (0.5 + 0.3 * k)
-					draw_rect(Rect2(c.x - s * 0.6 + k * s * 0.45, c.y + s * 0.5 - h, s * 0.3, h), col)
+					draw_line(c + Vector2(-s * 0.3, -s * 0.12 + k * s * 0.32), c + Vector2(s * 0.3, -s * 0.12 + k * s * 0.32), col, 4.0)
 			"power":
-				draw_arc(c + Vector2(0, s * 0.05), s * 0.5, -PI * 0.3, PI * 1.3 + 0.0, 24, col, 5.0)
+				draw_arc(c + Vector2(0, s * 0.05), s * 0.5, -PI * 0.3, PI * 1.3, 24, col, 5.0)
 				draw_line(c + Vector2(0, -s * 0.7), c + Vector2(0, -s * 0.05), col, 5.0)
+			"jump":
+				for k in 2:
+					var o: float = k * s * 0.5
+					draw_polyline(PackedVector2Array([
+						c + Vector2(-s * 0.5, -s * 0.5 + o), c + Vector2(0, -s * 0.05 + o), c + Vector2(s * 0.5, -s * 0.5 + o)]), col, 6.0)
+			"auto":
+				draw_arc(c, s * 0.5, 0.6, TAU - 0.3, 24, col, 5.0)
+				var tip: Vector2 = c + Vector2.from_angle(0.6) * s * 0.5
+				draw_colored_polygon(PackedVector2Array([tip + Vector2(-s * 0.3, -s * 0.05), tip + Vector2(s * 0.28, -s * 0.12), tip + Vector2(0, s * 0.35)]), col)
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(84, 84)
 	size = Vector2(84, 84)
-	var style: StyleBoxFlat = Hud._flat(Palette.PANEL, Palette.BONE)
-	add_theme_stylebox_override("normal", style)
-	add_theme_stylebox_override("hover", style)
+	add_theme_stylebox_override("normal", Hud._flat(Palette.PANEL, accent))
+	add_theme_stylebox_override("hover", Hud._flat(Palette.PANEL, accent))
 	add_theme_stylebox_override("pressed", Hud._flat(Palette.PANEL_HI, Palette.CYAN))
+	add_theme_stylebox_override("hover_pressed", Hud._flat(Palette.PANEL_HI, Palette.CYAN))
+	add_theme_stylebox_override("disabled", Hud._flat(Palette.PANEL, Palette.DIM))
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	_glyph = Glyph.new()
 	_glyph.kind = kind

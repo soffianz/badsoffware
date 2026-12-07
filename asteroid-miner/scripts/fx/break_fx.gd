@@ -27,10 +27,10 @@ func burst(world_pos: Vector2, color: Color, count: int = Balance.FX_PER_BLOCK) 
 	for k in count:
 		var i: int = _next
 		_next = (_next + 1) % Balance.FX_MAX_PARTICLES
-		_pos[i] = world_pos + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6))
-		_vel[i] = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(60.0, 260.0)
+		_pos[i] = world_pos + Vector2(_rng.randf_range(-14, 14), _rng.randf_range(-14, 14))
+		_vel[i] = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(90.0, 340.0)
 		_life[i] = _rng.randf_range(0.3, 0.6)
-		_size[i] = _rng.randf_range(4.0, 8.0)
+		_size[i] = _rng.randf_range(7.0, 15.0)
 		_col[i] = color
 	_busy = 0.7
 

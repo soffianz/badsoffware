@@ -4,6 +4,7 @@ extends Control
 
 var asteroid: AsteroidGrid
 var drill: Drill
+var view_rect: Rect2 = Rect2()   # world rectangle the camera currently shows
 var _t: float = 0.0
 
 
@@ -30,10 +31,16 @@ func _draw() -> void:
 	var h: float = area.size.y - 8.0
 	var map := Rect2(area.position + Vector2((area.size.x - h * 2.0 / 3.0) * 0.5, 4.0), Vector2(h * 2.0 / 3.0, h))
 	draw_texture_rect(asteroid.preview_texture(), map, false)
+	var g: Rect2 = asteroid.grid_rect()
 	if drill != null:
-		var g: Rect2 = asteroid.grid_rect()
-		var rel: Vector2 = ((drill.global_position - g.position) / g.size).clamp(Vector2.ZERO, Vector2.ONE)
-		draw_rect(Rect2(map.position + rel * map.size - Vector2(5, 5), Vector2(10, 10)), Palette.HOT_PINK)
+		var dp: Vector2 = map.position + (drill.global_position - g.position) / g.size * map.size
+		dp = dp.clamp(area.position + Vector2(5, 5), area.end - Vector2(5, 5))
+		draw_rect(Rect2(dp - Vector2(5, 5), Vector2(10, 10)), Palette.MINT)
+	if view_rect.size.x > 0.0:
+		var vp0: Vector2 = map.position + (view_rect.position - g.position) / g.size * map.size
+		var vr := Rect2(vp0, view_rect.size / g.size * map.size).intersection(area)
+		if vr.size.x > 0.0:
+			draw_rect(vr, Color(1, 1, 1, 0.6), false, 2.0)
 	var font: Font = Hud.body()
 	draw_string(font, Vector2(12, w + 30), DriveName.of(GameState.asteroid_number), HORIZONTAL_ALIGNMENT_RIGHT, w - 24.0, 34, Palette.BONE)
 	draw_string(font, Vector2(12, w + 62), "%s/%s" % [NumFmt.fmt_short(asteroid.broken_blocks), NumFmt.fmt_short(asteroid.total_blocks)],

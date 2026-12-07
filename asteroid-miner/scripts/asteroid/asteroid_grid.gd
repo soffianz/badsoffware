@@ -11,6 +11,7 @@ var cell_px: float = Balance.CELL_PX
 var number: int = 1
 var types: PackedByteArray = PackedByteArray()
 var hp: PackedFloat32Array = PackedFloat32Array()
+var _depth: PackedByteArray = PackedByteArray()
 var total_blocks: int = 0
 var broken_blocks: int = 0
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/rock.gdshader")
+	mat.set_shader_parameter("cell_px", cell_px)
 	_sprite.material = mat
 	add_child(_sprite)
 	_dirty_flag.resize(count)
@@ -49,7 +51,7 @@ func load_asteroid(n: int) -> void:
 	number = n
 	_base_hp = Balance.BLOCK_HP_BASE * pow(Balance.BLOCK_HP_GROWTH, n - 1)
 	_base_value = Balance.BLOCK_VALUE_BASE * pow(Balance.BLOCK_VALUE_GROWTH, n - 1)
-	types = AsteroidGen.generate(n)
+	types = AsteroidGen.generate(n, _depth)
 	var count: int = cols * rows
 	hp.resize(count)
 	total_blocks = 0
@@ -231,7 +233,9 @@ func _cell_color(i: int) -> Color:
 	elif t == BlockTypes.T.ZIP:
 		base = Color.WHITE if (x + y) % 4 < 2 else Color("#9A8FB8")
 	var h: int = ((x * 73856093) ^ (y * 19349663)) & 255
-	var shade: float = 0.58 + float(h) / 255.0 * 0.2
+	var d: float = float(_depth[i]) / 255.0
+	var vary: float = 0.9 + float(h) / 255.0 * 0.2
+	var shade: float = (0.26 + 0.62 * pow(1.0 - d, 1.3)) * vary   # bright rim, dark core
 	var c: Color = Color(base.r * shade, base.g * shade, base.b * shade, 1.0)
 	var frac: float = clampf(hp[i] / _cell_max_hp(t), 0.0, 1.0)
 	return c.lerp(Palette.BG_DEEP, (1.0 - frac) * 0.6)

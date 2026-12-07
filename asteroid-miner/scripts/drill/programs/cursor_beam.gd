@@ -15,6 +15,6 @@ func _run(delta: float) -> void:
 
 func _draw() -> void:
 	var tip: Vector2 = Vector2.from_angle(_angle) * drill.range_px
-	draw_line(Vector2.ZERO, tip, Color(Palette.HOT_PINK, 0.35), 26.0)
-	draw_line(Vector2.ZERO, tip, Color(Palette.HOT_PINK, 0.8), 12.0)
-	draw_line(Vector2.ZERO, tip, Color(1, 1, 1, 0.95), 4.0)
+	draw_line(Vector2.ZERO, tip, Color(Palette.HOT_PINK, 0.30), 16.0)
+	draw_line(Vector2.ZERO, tip, Color(Palette.HOT_PINK, 0.75), 7.0)
+	draw_line(Vector2.ZERO, tip, Color(1, 1, 1, 0.95), 3.0)

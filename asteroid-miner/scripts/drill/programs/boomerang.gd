@@ -43,14 +43,14 @@ func _launch() -> void:
 		if p == Vector2.INF:
 			break
 		var dist: float = p.distance_to(drill.global_position)
-		if dist > Balance.BOOMERANG_MAX_DIST or dist < 40.0:
+		if dist > Balance.BOOMERANG_MAX_DIST or dist < Balance.CELL_PX:
 			continue
-		var n: int = drill.asteroid.count_blocks(p, 40.0)
+		var n: int = drill.asteroid.count_blocks(p, Balance.CELL_PX * 1.1)
 		if n > best_n:
 			best_n = n
 			best = p
 	if best == Vector2.INF:
-		best = drill.global_position + Vector2.from_angle(_rng.randf() * TAU) * 160.0
+		best = drill.global_position + Vector2.from_angle(_rng.randf() * TAU) * Balance.CELL_PX * 5.0
 	_rel = best - drill.global_position
 	_flying = true
 	_t = 0.0
@@ -61,7 +61,7 @@ func _draw() -> void:
 		return
 	var tf := Transform2D(_spin, to_local(_pos))
 	var pts := PackedVector2Array([
-		Vector2(-24, -4), Vector2(0, -26), Vector2(24, -4), Vector2(12, 0), Vector2(0, -12), Vector2(-12, 0),
+		Vector2(-26, -4), Vector2(0, -28), Vector2(26, -4), Vector2(13, 0), Vector2(0, -13), Vector2(-13, 0),
 	])
 	var out := PackedVector2Array()
 	for v in pts:

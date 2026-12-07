@@ -1,24 +1,38 @@
 shader_type canvas_item;
-// Neon outline for the asteroid: a one-cell glow halo outside the rock and a bright rim inside it.
-uniform vec3 glow_color : source_color = vec3(0.75, 0.95, 1.0);
-uniform float halo_strength = 0.45;
-uniform float rim_boost = 0.35;
-
-float alpha_at(sampler2D tex, vec2 uv) {
-	return texture(tex, uv).a;
-}
+// Crisp white outline hugging every exposed block edge (inside the edge cell), a soft inner glow,
+// and a faint halo just outside. Works for isolated chunks too.
+uniform float cell_px = 36.0;
+uniform float line_px = 4.0;
+uniform float glow_px = 16.0;
+uniform vec3 line_color : source_color = vec3(1.0, 1.0, 1.0);
+uniform float halo_alpha = 0.30;
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	float n = alpha_at(TEXTURE, UV + vec2(px.x, 0.0))
-		+ alpha_at(TEXTURE, UV - vec2(px.x, 0.0))
-		+ alpha_at(TEXTURE, UV + vec2(0.0, px.y))
-		+ alpha_at(TEXTURE, UV - vec2(0.0, px.y));
-	if (c.a < 0.5) {
-		COLOR = n > 0.5 ? vec4(glow_color, halo_strength * min(n, 2.0) * 0.5) : vec4(0.0);
+	vec2 f = fract(UV / px);
+	float nl = texture(TEXTURE, UV - vec2(px.x, 0.0)).a;
+	float nr = texture(TEXTURE, UV + vec2(px.x, 0.0)).a;
+	float nu = texture(TEXTURE, UV - vec2(0.0, px.y)).a;
+	float nd = texture(TEXTURE, UV + vec2(0.0, px.y)).a;
+	float lt = line_px / cell_px;
+	float gt = glow_px / cell_px;
+	if (c.a > 0.5) {
+		float line = 0.0;
+		float glow = 0.0;
+		if (nl < 0.5) { line = max(line, step(f.x, lt)); glow = max(glow, 1.0 - smoothstep(0.0, gt, f.x)); }
+		if (nr < 0.5) { line = max(line, step(1.0 - f.x, lt)); glow = max(glow, 1.0 - smoothstep(0.0, gt, 1.0 - f.x)); }
+		if (nu < 0.5) { line = max(line, step(f.y, lt)); glow = max(glow, 1.0 - smoothstep(0.0, gt, f.y)); }
+		if (nd < 0.5) { line = max(line, step(1.0 - f.y, lt)); glow = max(glow, 1.0 - smoothstep(0.0, gt, 1.0 - f.y)); }
+		vec3 col = c.rgb + line_color * 0.35 * glow;
+		col = mix(col, line_color, line);
+		COLOR = vec4(min(col, vec3(1.0)), 1.0);
 	} else {
-		float edge = n < 3.5 ? 1.0 : 0.0;
-		COLOR = vec4(min(c.rgb + glow_color * rim_boost * edge, vec3(1.0)), 1.0);
+		float g = 0.0;
+		if (nl > 0.5) { g = max(g, 1.0 - smoothstep(0.0, gt, f.x)); }
+		if (nr > 0.5) { g = max(g, 1.0 - smoothstep(0.0, gt, 1.0 - f.x)); }
+		if (nu > 0.5) { g = max(g, 1.0 - smoothstep(0.0, gt, f.y)); }
+		if (nd > 0.5) { g = max(g, 1.0 - smoothstep(0.0, gt, 1.0 - f.y)); }
+		COLOR = vec4(line_color, g * halo_alpha);
 	}
 }

@@ -21,7 +21,11 @@ const OFFLINE_RATE: float = 0.5
 # --- Layout (Phase 1) ---
 const VIEW_W: float = 1080.0
 const PANEL_RATIO: float = 0.4          # bottom UI panel share of screen height
-const CELL_PX: float = 12.0             # 48 x 12 = 576 px wide, 72 x 12 = 864 px tall (space around it)
+const CELL_PX: float = 36.0             # chunky zoomed-in blocks; the rock is bigger than the screen, camera follows the ship
+const WORLD_MARGIN: float = 420.0       # open space around the rock the ship can fly in
+const CAMERA_FOLLOW: float = 4.0
+const SKILL_ROW_H: float = 116.0
+const PANEL_RATIO_EXPANDED: float = 0.38
 
 # --- Asteroid shape ---
 const ASTEROID_RADIUS: float = 0.88     # of half-grid; 1.0 = touches grid edge
@@ -38,14 +42,14 @@ const CHANCE_ZIP: float = 0.012
 const CHANCE_CORRUPT: float = 0.01
 
 # --- Drill ---
-const DRILL_RANGE: float = 120.0        # px, ring radius and beam length
-const DRILL_SPEED: float = 240.0        # px/s
+const DRILL_RANGE: float = 5.0 * CELL_PX   # ring radius and beam length
+const DRILL_SPEED: float = 300.0        # px/s
 const DRAG_HOLD_SECONDS: float = 2.0
 const DRILL_RETARGET_SECONDS: float = 2.5
 const DRILL_SAMPLES: int = 14
 const DRILL_BODY_RADIUS: float = 14.0   # ship collision radius, it cannot enter solid blocks
-const DRILL_MIN_LOCAL_BLOCKS: int = 6   # fewer blocks than this in range = go find more
-const STAR_COUNT: int = 70
+const DRILL_MIN_LOCAL_BLOCKS: int = 4   # fewer blocks than this in range = go find more
+const STAR_COUNT: int = 220
 
 # --- Economy ---
 const ZIP_BONUS_SECONDS: float = 30.0     # .zip pays this many seconds of current income
@@ -60,29 +64,29 @@ const PHASE2_AUTO_NEXT: bool = true          # temporary: Phase 3 replaces this 
 # HIT_SCALE = how much of that DPS really lands on a typical block (coverage, overlap, uptime).
 # These five numbers set the whole pace of the game. Tuned with a bot: drive 10 in about 15 min (bot), 25-40 min (human).
 const CURSOR_BEAM_ROT_SPEED: float = 1.6   # rad/s
-const BEAM_HALF_WIDTH: float = 14.0        # px
-const BEAM_HIT_SCALE: float = 0.25
+const BEAM_HALF_WIDTH: float = 0.55 * CELL_PX
+const BEAM_HIT_SCALE: float = 1.25
 
 const RING_ORBS: int = 3
 const RING_RADIUS_FRAC: float = 0.62       # of drill range
 const RING_SPEED: float = 2.6              # rad/s
-const RING_ORB_RADIUS: float = 26.0
-const RING_HIT_SCALE: float = 0.04
+const RING_ORB_RADIUS: float = 0.8 * CELL_PX
+const RING_HIT_SCALE: float = 0.25
 
 const BOOMERANG_COOLDOWN: float = 0.5
 const BOOMERANG_DURATION: float = 1.7
-const BOOMERANG_MAX_DIST: float = 420.0
-const BOOMERANG_RADIUS: float = 38.0
-const BOOMERANG_HIT_SCALE: float = 0.025
+const BOOMERANG_MAX_DIST: float = 8.0 * CELL_PX
+const BOOMERANG_RADIUS: float = 1.2 * CELL_PX
+const BOOMERANG_HIT_SCALE: float = 0.2
 
 const POPUP_INTERVAL: float = 0.7
-const POPUP_RADIUS: float = 58.0
-const POPUP_MAX_DIST: float = 380.0
-const POPUP_HIT_SCALE: float = 0.009         # each blast deals dps * interval * this
+const POPUP_RADIUS: float = 1.8 * CELL_PX
+const POPUP_MAX_DIST: float = 7.0 * CELL_PX
+const POPUP_HIT_SCALE: float = 0.09         # each blast deals dps * interval * this
 
 const NOVA_PERIOD: float = 4.0
-const NOVA_RADIUS: float = 300.0
-const NOVA_HIT_SCALE: float = 0.003          # each pulse deals dps * period * this
+const NOVA_RADIUS: float = 9.0 * CELL_PX
+const NOVA_HIT_SCALE: float = 0.025          # each pulse deals dps * period * this
 
 # --- Break particles ---
 const FX_MAX_PARTICLES: int = 700

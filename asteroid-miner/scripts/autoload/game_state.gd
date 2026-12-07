@@ -14,7 +14,10 @@ var total_bytes_earned: float = 0.0
 var program_levels: Array[int] = [1, 0, 0, 0, 0]
 var buy_mode: int = BuyMode.X1
 var asteroid_number: int = 1
+var best_asteroid: int = 1
+var auto_jump: bool = false
 var show_damage_numbers: bool = true
+var shards: int = 0                 # Kernel Shards (Phase 6)
 
 # Multipliers (later phases drive these)
 var shard_mult: float = 1.0        # Reboot

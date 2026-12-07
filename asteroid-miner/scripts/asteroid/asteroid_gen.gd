@@ -2,11 +2,14 @@ class_name AsteroidGen
 extends RefCounted
 ## Deterministic asteroid generator: same number gives the same rock every time.
 
-static func generate(n: int) -> PackedByteArray:
+## `depth_out` is filled with 0..255 per cell (255 = deepest core), used for shading.
+static func generate(n: int, depth_out: PackedByteArray) -> PackedByteArray:
 	var cols: int = Balance.GRID_COLS
 	var rows: int = Balance.GRID_ROWS
 	var types := PackedByteArray()
 	types.resize(cols * rows)
+	depth_out.resize(cols * rows)
+	depth_out.fill(0)
 
 	var shape := FastNoiseLite.new()
 	shape.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -38,6 +41,7 @@ static func generate(n: int) -> PackedByteArray:
 				continue
 			var depth: float = clampf(1.0 - edge / Balance.ASTEROID_RADIUS, 0.0, 1.0)
 			var in_cluster: bool = clusters.get_noise_2d(x, y) > 0.3
+			depth_out[y * cols + x] = int(depth * 255.0)
 			types[y * cols + x] = _pick(rng, depth, in_cluster)
 	return types
 
