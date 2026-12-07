@@ -29,6 +29,9 @@ var _stamp: PackedInt32Array = PackedInt32Array()
 var _stamp_id: int = 0
 var _corrupt_cells: PackedInt32Array = PackedInt32Array()
 var _flicker_t: float = 0.0
+var field: PackedByteArray = PackedByteArray()   # 1 = 'asteroid area' the ship may not enter (rock with small bays filled in)
+var _hull_dirty: bool = true
+var _hull_t: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -179,6 +182,9 @@ func random_solid_pos(rng: RandomNumberGenerator) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	_hull_t += delta
+	if _hull_dirty and _hull_t >= Balance.HULL_REBUILD_SECONDS:
+		rebuild_field()
 	_flicker_t += delta
 	if _flicker_t >= 0.12:
 		_flicker_t = 0.0
@@ -210,6 +216,7 @@ func _break(i: int) -> void:
 	types[i] = 0
 	hp[i] = 0.0
 	broken_blocks += 1
+	_hull_dirty = true
 	_mark_dirty(i)
 	block_broken.emit(_cell_world_center(i), t, value)
 
@@ -261,3 +268,104 @@ func _wpx() -> float:
 @warning_ignore("integer_division")
 func _row(i: int) -> int:
 	return i / cols
+
+
+## Rebuild the off-limits "asteroid area": remaining blocks with narrow bays, craters and holes
+## filled in (morphological closing with a square of radius CLOSE_RADIUS_CELLS).
+func rebuild_field() -> void:
+	_hull_dirty = false
+	_hull_t = 0.0
+	var k: int = Balance.CLOSE_RADIUS_CELLS
+	var pw: int = cols + 2 * k
+	var ph: int = rows + 2 * k
+	var src := PackedByteArray()
+	src.resize(pw * ph)
+	for y in rows:
+		for x in cols:
+			if types[y * cols + x] != 0:
+				src[(y + k) * pw + x + k] = 1
+	var d: PackedByteArray = _dilate(_dilate(src, pw, ph, k, true), pw, ph, k, false)
+	# erosion = dilation of the complement
+	var inv := PackedByteArray()
+	inv.resize(pw * ph)
+	for i in pw * ph:
+		inv[i] = 1 - d[i]
+	var e2: PackedByteArray = _dilate(_dilate(inv, pw, ph, k, true), pw, ph, k, false)
+	field.resize(cols * rows)
+	for y in rows:
+		for x in cols:
+			var i: int = y * cols + x
+			var pi: int = (y + k) * pw + x + k
+			field[i] = 1 if (e2[pi] == 0 or types[i] != 0) else 0
+
+
+## 1D dilation along one axis (two sweeps): out[i] = 1 if any src==1 within k cells on that axis.
+func _dilate(src: PackedByteArray, pw: int, ph: int, k: int, horizontal: bool) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(pw * ph)
+	var lines: int = ph if horizontal else pw
+	var length: int = pw if horizontal else ph
+	var step: int = 1 if horizontal else pw
+	var fwd := PackedInt32Array()
+	fwd.resize(length)
+	for line in lines:
+		var base: int = line * pw if horizontal else line
+		var dist: int = 1000000
+		for i in length:
+			if src[base + i * step] == 1:
+				dist = 0
+			else:
+				dist += 1
+			fwd[i] = dist
+		dist = 1000000
+		for i in range(length - 1, -1, -1):
+			if src[base + i * step] == 1:
+				dist = 0
+			else:
+				dist += 1
+			out[base + i * step] = 1 if mini(fwd[i], dist) <= k else 0
+	return out
+
+
+## Is p inside the off-limits area, or closer than `clearance` to it?
+func in_field(p: Vector2, clearance: float) -> bool:
+	if field.is_empty():
+		return false
+	var c: Vector2 = to_local(p) / cell_px
+	var r: float = clearance / _wpx()
+	var r2: float = r * r
+	var x0: int = maxi(0, floori(c.x - r))
+	var x1: int = mini(cols - 1, ceili(c.x + r))
+	var y0: int = maxi(0, floori(c.y - r))
+	var y1: int = mini(rows - 1, ceili(c.y + r))
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			if field[y * cols + x] == 1:
+				var dx: float = x + 0.5 - c.x
+				var dy: float = y + 0.5 - c.y
+				if dx * dx + dy * dy <= r2:
+					return true
+	return false
+
+
+## Direction pointing away from the nearest off-limits cell (for sliding along the edge).
+func field_outward(p: Vector2) -> Vector2:
+	if field.is_empty():
+		return Vector2.ZERO
+	var c: Vector2 = to_local(p) / cell_px
+	var r: float = Balance.HULL_CLEARANCE * 1.6 / _wpx()
+	var x0: int = maxi(0, floori(c.x - r))
+	var x1: int = mini(cols - 1, ceili(c.x + r))
+	var y0: int = maxi(0, floori(c.y - r))
+	var y1: int = mini(rows - 1, ceili(c.y + r))
+	var best: Vector2 = Vector2.ZERO
+	var best_d: float = INF
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			if field[y * cols + x] == 1:
+				var dv := Vector2(c.x - (x + 0.5), c.y - (y + 0.5))
+				var d2: float = dv.length_squared()
+				if d2 < best_d:
+					best_d = d2
+					best = dv
+	return best.normalized() if best_d < INF and best_d > 0.0001 else Vector2.ZERO

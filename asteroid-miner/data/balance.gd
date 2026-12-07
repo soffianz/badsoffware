@@ -42,12 +42,15 @@ const CHANCE_ZIP: float = 0.012
 const CHANCE_CORRUPT: float = 0.01
 
 # --- Drill ---
-const DRILL_RANGE: float = 5.0 * CELL_PX   # ring radius and beam length
-const DRILL_SPEED: float = 8.0 * CELL_PX   # px/s
+const DRILL_RANGE: float = 6.5 * CELL_PX   # ring radius and beam length
+const DRILL_SPEED: float = 9.0 * CELL_PX   # px/s
 const DRAG_HOLD_SECONDS: float = 2.0
 const DRILL_RETARGET_SECONDS: float = 2.5
 const DRILL_SAMPLES: int = 14
-const DRILL_BODY_RADIUS: float = 14.0   # ship collision radius, it cannot enter solid blocks
+const DRILL_BODY_RADIUS: float = 24.0   # orb size (visual and collision)
+const HULL_CLEARANCE: float = DRILL_BODY_RADIUS + 0.5 * CELL_PX   # how close the ship may get to the rock's outline
+const HULL_REBUILD_SECONDS: float = 0.4
+const CLOSE_RADIUS_CELLS: int = 9      # bays/craters narrower than ~2x this are part of the 'asteroid area' (off limits to the ship)
 const DRILL_MIN_LOCAL_BLOCKS: int = 4   # fewer blocks than this in range = go find more
 const STAR_COUNT: int = 220
 
@@ -65,28 +68,28 @@ const PHASE2_AUTO_NEXT: bool = true          # temporary: Phase 3 replaces this 
 # These five numbers set the whole pace of the game. Tuned with a bot: drive 10 in about 15 min (bot), 25-40 min (human).
 const CURSOR_BEAM_ROT_SPEED: float = 1.6   # rad/s
 const BEAM_HALF_WIDTH: float = 0.55 * CELL_PX
-const BEAM_HIT_SCALE: float = 1.25
+const BEAM_HIT_SCALE: float = 2.8
 
 const RING_ORBS: int = 3
 const RING_RADIUS_FRAC: float = 0.62       # of drill range
 const RING_SPEED: float = 2.6              # rad/s
 const RING_ORB_RADIUS: float = 0.8 * CELL_PX
-const RING_HIT_SCALE: float = 0.25
+const RING_HIT_SCALE: float = 0.6
 
 const BOOMERANG_COOLDOWN: float = 0.5
 const BOOMERANG_DURATION: float = 1.7
 const BOOMERANG_MAX_DIST: float = 8.0 * CELL_PX
 const BOOMERANG_RADIUS: float = 1.2 * CELL_PX
-const BOOMERANG_HIT_SCALE: float = 0.2
+const BOOMERANG_HIT_SCALE: float = 0.48
 
 const POPUP_INTERVAL: float = 0.7
 const POPUP_RADIUS: float = 1.8 * CELL_PX
 const POPUP_MAX_DIST: float = 7.0 * CELL_PX
-const POPUP_HIT_SCALE: float = 0.09         # each blast deals dps * interval * this
+const POPUP_HIT_SCALE: float = 0.21         # each blast deals dps * interval * this
 
 const NOVA_PERIOD: float = 4.0
 const NOVA_RADIUS: float = 9.0 * CELL_PX
-const NOVA_HIT_SCALE: float = 0.025          # each pulse deals dps * period * this
+const NOVA_HIT_SCALE: float = 0.056          # each pulse deals dps * period * this
 
 # --- Break particles ---
 const FX_MAX_PARTICLES: int = 700

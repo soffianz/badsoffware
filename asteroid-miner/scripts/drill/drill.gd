@@ -1,7 +1,7 @@
 class_name Drill
 extends Node2D
-## The ship. It flies in open space AROUND the asteroid and cannot enter solid blocks.
-## It presses toward a dense cluster, the beam carves a tunnel, and it follows the tunnel in.
+## The ship (a glowing orb). It flies in open space AROUND the asteroid and can never enter the rock's
+## area (the remaining blocks with small bays and craters filled in). It slides along the rim; as the rock shrinks, it follows.
 ## AUTO: picks clusters itself. DRAG: follows the finger. After release it HOLDs, then AUTO.
 
 enum Mode { AUTO, DRAG, HOLD }
@@ -167,7 +167,15 @@ func _start_detour() -> void:
 
 
 func _blocked(p: Vector2) -> bool:
-	return asteroid.count_blocks(p, Balance.DRILL_BODY_RADIUS) > 0
+	return asteroid.in_field(p, Balance.HULL_CLEARANCE) or asteroid.count_blocks(p, Balance.DRILL_BODY_RADIUS) > 0
+
+
+## Can we slide along the hull outline instead of stopping dead?
+func _slide_ok(p: Vector2, sub: Vector2) -> bool:
+	var n: Vector2 = asteroid.field_outward(p)
+	if n == Vector2.ZERO:
+		return false
+	return not _blocked(p + sub - n * minf(0.0, sub.dot(n)))
 
 
 ## Move by `step`, sliding along solid blocks instead of entering them, and stay in bounds.
@@ -179,6 +187,10 @@ func _move(step: Vector2) -> void:
 		var np: Vector2 = p + sub
 		if not _blocked(np):
 			p = np
+		elif _slide_ok(p, sub):
+			var nrm: Vector2 = asteroid.field_outward(p)
+			p += sub - nrm * minf(0.0, sub.dot(nrm))
+			_vel -= nrm * minf(0.0, _vel.dot(nrm))
 		elif not _blocked(Vector2(p.x + sub.x, p.y)):
 			p.x += sub.x
 			_vel.y = 0.0
