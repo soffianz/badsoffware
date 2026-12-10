@@ -14,7 +14,6 @@ var toast_t: float = 0.0
 
 # home
 var home: Control
-var home_sys: SystemView
 var status_l: Label
 var sum_l: Label
 var status_t: float = 0.0
@@ -91,40 +90,62 @@ func _apply_safe_area() -> void:
 # ======================================================================
 # Home
 # ======================================================================
+const HOME_W: float = 941.0
+const HOME_H: float = 1672.0
+var home_bg: TextureRect
+var play_btn: TextureButton
+
+
 func _build_home() -> void:
+	# full-screen (ignores safe-area margin) so the art bleeds to the edges
 	home = Control.new()
-	margin.add_child(home)
-	home_sys = SystemView.new()
-	home_sys.decor = true
-	home_sys.set_anchors_preset(Control.PRESET_FULL_RECT)
-	home.add_child(home_sys)
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vb.add_theme_constant_override("separation", 10)
-	home.add_child(vb)
-	vb.add_child(UIKit.spacer(90))
-	var logo: TextureRect = TextureRect.new()
-	logo.texture = load("res://icons/badsoffware_logo.png")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(0, 240)
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(logo)
-	vb.add_child(UIKit.spacer(30))
-	vb.add_child(UIKit.label("D A T A   C Y C L E", 64, Palette.GREEN1, true, HORIZONTAL_ALIGNMENT_CENTER))
-	var gap: Control = Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(gap)
-	status_l = UIKit.label("", 28, Palette.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(status_l)
-	vb.add_child(UIKit.spacer(10))
-	var play: Button = UIKit.button("PLAY", Palette.GREEN1, 60, 150)
-	play.pressed.connect(_start_game)
-	vb.add_child(play)
-	sum_l = UIKit.label("", 24, Palette.MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-	vb.add_child(sum_l)
-	vb.add_child(UIKit.spacer(80))
+	home.set_anchors_preset(Control.PRESET_FULL_RECT)
+	home.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(home)
+	move_child(home, margin.get_index())
+	home_bg = TextureRect.new()
+	home_bg.texture = load("res://icons/home_bg.png")
+	home_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	home_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	home_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	home_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	home.add_child(home_bg)
+	status_l = UIKit.label("", 30, Palette.TEXT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	home.add_child(status_l)
+	play_btn = TextureButton.new()
+	play_btn.texture_normal = load("res://icons/play_btn.png")
+	play_btn.ignore_texture_size = true
+	play_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	play_btn.focus_mode = Control.FOCUS_NONE
+	play_btn.pressed.connect(_start_game)
+	play_btn.button_down.connect(func() -> void: play_btn.scale = Vector2(0.96, 0.96))
+	play_btn.button_up.connect(func() -> void: play_btn.scale = Vector2.ONE)
+	home.add_child(play_btn)
+	sum_l = UIKit.label("", 26, Palette.TEXT, false, HORIZONTAL_ALIGNMENT_CENTER)
+	home.add_child(sum_l)
+	home.resized.connect(_layout_home)
+	_layout_home()
+
+
+## Places the overlay on the "cover" fitted background, in background-image pixels.
+func _layout_home() -> void:
+	if home == null or play_btn == null:
+		return
+	var vs: Vector2 = home.size
+	if vs.x < 1.0 or vs.y < 1.0:
+		return
+	var sc: float = maxf(vs.x / HOME_W, vs.y / HOME_H)
+	var off: Vector2 = (vs - Vector2(HOME_W, HOME_H) * sc) * 0.5
+	status_l.position = off + Vector2(0.0, 1262.0) * sc
+	status_l.size = Vector2(vs.x, 40.0 * sc)
+	status_l.position.x = 0.0
+	var bw: float = 900.0 * sc
+	var bh: float = bw * 256.0 / 880.0
+	play_btn.size = Vector2(bw, bh)
+	play_btn.pivot_offset = play_btn.size * 0.5
+	play_btn.position = Vector2(vs.x * 0.5 - bw * 0.5, (off.y + 1409.0 * sc) - bh * 0.5)
+	sum_l.position = Vector2(0.0, (off.y + 1470.0 * sc))
+	sum_l.size = Vector2(vs.x, 40.0 * sc)
 
 
 func _show_home() -> void:
