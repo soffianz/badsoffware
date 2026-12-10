@@ -70,7 +70,13 @@ jobs:
 
       - name: Import project
         working-directory: godot
-        run: godot --headless --import || true
+        run: |
+          godot --headless --import 2>&1 | tee ../import.log || true
+          godot --headless --quit 2>&1 | tee -a ../import.log || true
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" ../import.log; then
+            echo "::error::GDScript errors found, see log above"
+            exit 1
+          fi
 
       - name: Export debug APK
         working-directory: godot

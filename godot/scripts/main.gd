@@ -423,6 +423,55 @@ func _refresh_all() -> void:
 		reboot_btn.set_label("REBOOT", Palette.ORANGE2 if Game.reboot_unlocked() else Palette.MUTED)
 
 
+# ======================================================================
+# Reboot animation
+# ======================================================================
+func _begin_reboot() -> void:
+	if reboot_t >= 0.0 or not Game.can_reboot():
+		return
+	Game.frozen = true
+	reboot_t = 0.0
+	reboot_applied = false
+	Sfx.play("reboot")
+	Sfx.buzz(80)
+
+
+func _tick_reboot(delta: float) -> void:
+	reboot_t += delta
+	var t: float = reboot_t
+	if t < 0.6:
+		var u: float = t / 0.6
+		sv.rf = 1.0 - u * u
+		sv.flicker = u
+	else:
+		if not reboot_applied:
+			reboot_applied = true
+			var gain: int = Game.do_reboot()
+			Game.frozen = false
+			Game.save_game()
+			Game.frozen = true
+			sv.flash = 1.0
+			show_toast("Rebooted. +%d shards" % gain)
+			_refresh_all()
+		sv.flicker = 0.0
+		sv.rf = smoothstep(0.0, 1.0, clampf((t - 0.6) / 0.6, 0.0, 1.0))
+	if t >= Balance.REBOOT_ANIM_SEC:
+		reboot_t = -1.0
+		sv.rf = 1.0
+		sv.flicker = 0.0
+		Game.frozen = false
+
+
+# ======================================================================
+# Windows callbacks
+# ======================================================================
+func _on_import(st: Dictionary) -> void:
+	Game.replace_state(st)
+	Game.save_game()
+	_refresh_all()
+	show_toast("Save imported")
+
+
 func _on_wipe() -> void:
 	host.close()
 	Game.wipe_save()
