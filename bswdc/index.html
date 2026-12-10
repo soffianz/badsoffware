@@ -373,6 +373,7 @@ function newState() {
     lv: lv,
     p: new Array(n).fill(0),
     cyc: new Array(n).fill(0),
+    mc: 0, layN: 1,
     a0: Array.from({ length: n }, () => Math.random() * TAU),
     upg: { clock: 0, thru: 0, cache: 0 },
     boost: { burst: { end: 0, cd: 0 }, write: { end: 0, cd: 0 }, defrag: { cd: 0 } },
@@ -386,7 +387,20 @@ function newState() {
 let G = newState();
 let timeScale = 1;
 
-const cycleTime = i => B.cycleBase * Math.pow(B.cycleGrowth, i);
+const cycleTime = i => B.cycleBase * Math.pow(B.cycleGrowth, i);   // spec cycle time, used for the economy
+/* Sync layout: the outermost installed orbit does 1 lap per master cycle; every inner orbit does a whole,
+   strictly larger number of laps (faster inwards). All orbs therefore meet at 12 o'clock together.
+   Payout per cycle is scaled by (actual period / spec period) so income per second matches the spec exactly. */
+let _lay = null;
+function outerIdx() { let k = 0; for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) k = i; return k; }
+function lay() {
+  const N = outerIdx() + 1;
+  if (_lay && _lay.N === N) return _lay;
+  const M0 = cycleTime(N - 1), n = new Array(B.maxOrbits).fill(1);
+  for (let j = N - 2; j >= 0; j--) n[j] = Math.max(n[j + 1] + 1, Math.round(M0 / cycleTime(j)));
+  _lay = { N: N, M0: M0, n: n };
+  return _lay;
+}
 const basePay = i => B.payBase * Math.pow(B.payGrowth, i);
 const milestones = lv => Math.floor(lv / B.milestoneEvery);
 
@@ -407,11 +421,12 @@ function outMult(permOnly) {
 }
 function payout(i, permOnly) {
   const lv = G.lv[i]; if (lv <= 0) return 0;
-  return basePay(i) * lv * Math.pow(2, milestones(lv)) * outMult(permOnly);
+  const L = lay();
+  return basePay(i) * lv * Math.pow(2, milestones(lv)) * outMult(permOnly) * (L.M0 / L.n[i]) / cycleTime(i);
 }
 function incomePerSec(permOnly) {
-  const sp = speedMult(permOnly); let s = 0;
-  for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) s += payout(i, permOnly) / (cycleTime(i) / sp);
+  const sp = speedMult(permOnly), L = lay(); let s = 0;
+  for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) s += payout(i, permOnly) / ((L.M0 / L.n[i]) / sp);
   return s;
 }
 function earn(x) {
@@ -442,7 +457,7 @@ function buyProcess(i) {
   if (RB.active || i >= G.orbits) return false;
   const pl = buyPlan(i); if (!pl.ok) return false;
   G.bytes -= pl.cost;
-  if (G.lv[i] === 0) { G.p[i] = 0; G.a0[i] = Math.random() * TAU; }
+  if (G.lv[i] === 0) G.a0[i] = Math.random() * TAU;
   G.lv[i] += pl.k;
   return true;
 }
@@ -480,7 +495,7 @@ function doReboot() {
   G.shards += gain;
   G.bytes = 0; G.runBytes = 0;
   for (let i = 0; i < B.maxOrbits; i++) { G.lv[i] = 0; G.p[i] = 0; G.cyc[i] = 0; G.a0[i] = Math.random() * TAU; G.defrag[i] = false; }
-  G.lv[0] = 1;
+  G.lv[0] = 1; G.mc = 0; G.layN = 1;
   G.fx.overclock = 0;
   G.stats.reboots++;
   return gain;
@@ -523,19 +538,22 @@ function activateBoost(k) {
 // --- simulation step (dt in game seconds); returns nothing, calls hooks
 const hooks = { cycle: null };
 function simStep(dt) {
-  const sp = speedMult(false);
-  for (let i = 0; i < G.orbits; i++) {
+  const L = lay();
+  if (G.layN !== L.N) { G.layN = L.N; G.mc = 0; }          // layout changed: everyone back to the top together
+  const prev = G.mc, nxt = prev + dt * speedMult(false) / L.M0;
+  for (let i = 0; i < L.N; i++) {
     if (G.lv[i] <= 0) continue;
-    G.p[i] += dt * sp / cycleTime(i);
-    if (G.p[i] >= 1) {
-      const n = Math.floor(G.p[i]); G.p[i] -= n;
+    const c = Math.floor(L.n[i] * nxt) - Math.floor(L.n[i] * prev);
+    if (c > 0) {
       const pay = payout(i, false);
-      let amt = pay * n;
+      let amt = pay * c;
       if (G.defrag[i]) { amt += pay * (B.boosts.defrag.mult - 1); G.defrag[i] = false; }
-      earn(amt); G.stats.cycles += n; G.cyc[i] += n;
+      earn(amt); G.stats.cycles += c; G.cyc[i] += c;
       if (hooks.cycle) hooks.cycle(i, amt);
     }
   }
+  G.mc = nxt - Math.floor(nxt);
+  for (let i = 0; i < L.N; i++) { const x = L.n[i] * G.mc; G.p[i] = x - Math.floor(x); }
   G.stats.playSec += dt;
 }
 function creditAway(awaySec) {
@@ -544,7 +562,7 @@ function creditAway(awaySec) {
   const gain = incomePerSec(true) * used * B.offline.rate;
   if (gain > 0) earn(gain);
   const oi = G.orbits - 1;
-  if (G.lv[oi] > 0) G.cyc[oi] += Math.floor(used * speedMult(true) / cycleTime(oi));
+  if (G.lv[oi] > 0) G.cyc[oi] += Math.floor(used * speedMult(true) / lay().M0);
   return { away: awaySec, cap: cap, used: used, gain: gain };
 }
 
@@ -576,6 +594,7 @@ function parseSave(str) {
       s.defrag[i] = !!(o.defrag && o.defrag[i]);
     }
     if (s.lv[0] < 1) s.lv[0] = 1;
+    s.mc = clamp(num(o.mc, 0), 0, 0.999999); s.layN = Math.max(1, Math.floor(num(o.layN, 1)));
     for (const k of ['clock', 'thru', 'cache']) s.upg[k] = Math.max(0, Math.floor(num(o.upg && o.upg[k], 0)));
     for (const k of ['burst', 'write']) { s.boost[k].end = num(o.boost && o.boost[k] && o.boost[k].end, 0); s.boost[k].cd = num(o.boost && o.boost[k] && o.boost[k].cd, 0); }
     s.boost.defrag.cd = num(o.boost && o.boost.defrag && o.boost.defrag.cd, 0);
