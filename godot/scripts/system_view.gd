@@ -12,13 +12,16 @@ var pulse: Array = []        # per orbit pulse after a cycle
 var floaters: Array = []     # {text, pos(Vector2), age, col, orbit}
 var glow_tex: GradientTexture2D = null
 var glow_layer: Layer = null
+var touch_glow: Array = []   # per orbit 0..1, lit by touching the ring
+var touch_hold: int = -1     # ring currently held down
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = true
 	for i in range(Balance.MAX_ORBITS):
 		pulse.append(0.0)
+		touch_glow.append(0.0)
 	var g: Gradient = Gradient.new()
 	# smooth, gaussian-ish falloff so the glow melts into the dark instead of showing a hard edge
 	g.offsets = PackedFloat32Array([0.0, 0.12, 0.28, 0.45, 0.65, 0.85, 1.0])
@@ -43,6 +46,37 @@ func _ready() -> void:
 		Game.cycle_fired.connect(_on_cycle)
 
 
+## Nearest ring to a touch point, or -1 if the touch is not close to any ring.
+func _ring_at(p: Vector2) -> int:
+	var d: float = p.distance_to(_centre())
+	var best: int = -1
+	var best_gap: float = 46.0
+	for i in range(_count()):
+		var gap: float = absf(d - ring_radius(i))
+		if gap < best_gap:
+			best_gap = gap
+			best = i
+	return best
+
+
+func _gui_input(e: InputEvent) -> void:
+	if decor:
+		return
+	if e is InputEventMouseButton:
+		var mb: InputEventMouseButton = e as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		touch_hold = _ring_at(mb.position) if mb.pressed else -1
+		if touch_hold >= 0:
+			touch_glow[touch_hold] = 1.0
+	elif e is InputEventMouseMotion and touch_hold >= 0:
+		var mm: InputEventMouseMotion = e as InputEventMouseMotion
+		var r: int = _ring_at(mm.position)
+		if r >= 0:
+			touch_hold = r
+			touch_glow[r] = 1.0
+
+
 func _on_cycle(i: int, amt: float) -> void:
 	pulse[i] = 1.0
 	Sfx.play_orbit(i)
@@ -63,6 +97,11 @@ func _process(delta: float) -> void:
 	t += delta
 	for i in range(pulse.size()):
 		pulse[i] = maxf(0.0, float(pulse[i]) - delta * 3.0)
+	for i in range(touch_glow.size()):
+		if i == touch_hold:
+			touch_glow[i] = 1.0
+		else:
+			touch_glow[i] = maxf(0.0, float(touch_glow[i]) - delta * 1.4)
 	for f in floaters:
 		f["age"] = float(f.age) + delta
 	floaters = floaters.filter(func(f: Dictionary) -> bool: return float(f.age) < 1.1)
@@ -128,6 +167,9 @@ func _draw() -> void:
 	for i in range(n):
 		var r: float = ring_radius(i)
 		var col: Color = _col(i)
+		var tg: float = float(touch_glow[i])
+		if tg > 0.0:
+			draw_arc(c, r, 0.0, TAU, 160, Color(col.lerp(Color.WHITE, 0.5), 0.9 * tg), 3.0 + 3.0 * tg, true)
 		if _installed(i):
 			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.85 + 0.15 * float(pulse[i])), 2.0, true)
 			# trail behind the body (the body travels counter-clockwise)
@@ -195,6 +237,13 @@ func paint_glow(layer: Control) -> void:
 		var boost: float = 0.5 * float(pulse[i])
 		layer.draw_arc(c, r, 0.0, TAU, 160, Color(col, (0.05 + boost * 0.12) * k), 22.0, true)
 		layer.draw_arc(c, r, 0.0, TAU, 160, Color(col, (0.09 + boost * 0.2) * k), 9.0, true)
+	for i in range(_count()):
+		var tg2: float = float(touch_glow[i])
+		if tg2 > 0.0:
+			var rr: float = ring_radius(i)
+			layer.draw_arc(c, rr, 0.0, TAU, 160, Color(_col(i), 0.18 * tg2), 54.0, true)
+			layer.draw_arc(c, rr, 0.0, TAU, 160, Color(_col(i), 0.35 * tg2), 26.0, true)
+			layer.draw_arc(c, rr, 0.0, TAU, 160, Color(_col(i).lerp(Color.WHITE, 0.5), 0.6 * tg2), 10.0, true)
 	# core: wide teal bloom, mid green, hot white centre
 	_glow(layer, c, 240.0 * rf, Color(0.0, 0.55, 0.9, 0.16 * k * breathe))
 	_glow(layer, c, 130.0 * rf, Color(0.0, 0.8, 1.0, 0.36 * k * breathe))

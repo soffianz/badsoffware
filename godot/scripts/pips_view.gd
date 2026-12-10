@@ -7,7 +7,7 @@ var color: Color = Color.WHITE
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(112, 18)
+	custom_minimum_size = Vector2(100, 18)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

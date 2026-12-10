@@ -19,6 +19,7 @@ var rb_gain: Label = null
 var rb_gate: Label = null
 var rb_next: Label = null
 var scroll: ScrollContainer
+var wrap: VBoxContainer
 
 
 func _init() -> void:
@@ -29,14 +30,21 @@ func _init() -> void:
 	dim.color = Color(0, 0, 0, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	var cc: CenterContainer = CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cc)
+	wrap = VBoxContainer.new()
+	wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.alignment = BoxContainer.ALIGNMENT_END
+	wrap.add_theme_constant_override("separation", 0)
+	add_child(wrap)
 	panel = PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.custom_minimum_size = Vector2(940, 0)
 	panel.add_theme_stylebox_override("panel", UIKit.style(Palette.PANEL, Palette.LINE, 16, 2, 28))
-	cc.add_child(panel)
+	wrap.add_child(panel)
+	var pad: Control = Control.new()
+	pad.custom_minimum_size = Vector2(0, 36)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(pad)
 	var outer: VBoxContainer = VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 16)
 	panel.add_child(outer)
@@ -80,6 +88,8 @@ func _begin(name: String, title: String, max_h: int = 1300) -> VBoxContainer:
 		body.remove_child(ch)
 		ch.queue_free()
 	title_l.text = title
+	# thumb-friendly: purchase screens sit at the bottom, text-entry and alerts stay centred
+	wrap.alignment = BoxContainer.ALIGNMENT_CENTER if name in ["welcome", "confirm", "export", "import", "debug"] else BoxContainer.ALIGNMENT_END
 	scroll.custom_minimum_size = Vector2(0, 0)
 	visible = true
 	call_deferred("_fit")
@@ -195,6 +205,9 @@ func show_boosts() -> void:
 		["burst", "Burst", "x%d cycle speed for %d s." % [int(Balance.BURST_MULT), int(Balance.BURST_DUR)], Palette.BLUE1],
 		["write", "Double Write", "x%d payout for %d s." % [int(Balance.WRITE_MULT), int(Balance.WRITE_DUR)], Palette.GREEN1],
 		["defrag", "Defrag", "Next cycle of every process pays x%d." % int(Balance.DEFRAG_MULT), Palette.ORANGE1],
+		["surge", "Surge", "x%d payout for %d s. Cooldown %d min." % [int(Balance.SURGE_MULT), int(Balance.SURGE_DUR), int(Balance.SURGE_CD / 60.0)], Palette.PROCS[3]],
+		["turbo", "Turbo", "x%d cycle speed for %d s. Cooldown %d min." % [int(Balance.TURBO_MULT), int(Balance.TURBO_DUR), int(Balance.TURBO_CD / 60.0)], Palette.PROCS[5]],
+		["flush", "Cache Flush", "Instantly pays %d minutes of income. Cooldown %d min." % [int(Balance.FLUSH_MINUTES), int(Balance.FLUSH_CD / 60.0)], Palette.PROCS[7]],
 	]
 	for d in defs:
 		var k: String = d[0]
@@ -465,5 +478,7 @@ func _debug_do(id: String) -> void:
 			Game.s["boost"]["burst"]["cd"] = 0.0
 			Game.s["boost"]["write"]["cd"] = 0.0
 			Game.s["boost"]["defrag"]["cd"] = 0.0
+			for bk in ["surge", "turbo", "flush"]:
+				Game.s["boost"][bk]["cd"] = 0.0
 		"speed":
 			Game.time_scale = 1.0 if Game.time_scale > 1.0 else Balance.DEBUG_TIME_SCALE

@@ -18,7 +18,7 @@ var last_state: int = -2
 func setup(i: int) -> void:
 	idx = i
 	var col: Color = Palette.PROCS[i]
-	custom_minimum_size = Vector2(0, 62)
+	custom_minimum_size = Vector2(0, 76)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0)
 	sb.border_color = Color(1, 1, 1, 0.07)
@@ -27,7 +27,7 @@ func setup(i: int) -> void:
 	sb.content_margin_bottom = 2
 	add_theme_stylebox_override("panel", sb)
 	var hb: HBoxContainer = HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
+	hb.add_theme_constant_override("separation", 10)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(hb)
 	dot = IconView.make("dot", col, 26.0)
@@ -41,18 +41,18 @@ func setup(i: int) -> void:
 	bar = BarView.new()
 	bar.color = col
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.custom_minimum_size = Vector2(60, 28)
+	bar.custom_minimum_size = Vector2(40, 28)
 	hb.add_child(bar)
-	lvl_l = UIKit.label("", 23, Palette.TEXT)
-	lvl_l.custom_minimum_size = Vector2(80, 0)
+	lvl_l = UIKit.label("", 30, Palette.TEXT)
+	lvl_l.custom_minimum_size = Vector2(104, 0)
 	hb.add_child(lvl_l)
-	mult_l = UIKit.label("", 23, Palette.ORANGE1)
-	mult_l.custom_minimum_size = Vector2(44, 0)
+	mult_l = UIKit.label("", 30, Palette.ORANGE1)
+	mult_l.custom_minimum_size = Vector2(66, 0)
 	hb.add_child(mult_l)
 	pips = PipsView.new()
 	hb.add_child(pips)
-	buy = UIKit.button("BUY", col, 19, 44)
-	buy.custom_minimum_size = Vector2(196, 44)
+	buy = UIKit.button("BUY", col, 25, 56)
+	buy.custom_minimum_size = Vector2(250, 56)
 	buy.pressed.connect(_on_buy)
 	hb.add_child(buy)
 

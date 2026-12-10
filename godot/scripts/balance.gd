@@ -58,6 +58,14 @@ const WRITE_CD: float = 600.0
 const WRITE_MULT: float = 2.0
 const DEFRAG_CD: float = 1200.0
 const DEFRAG_MULT: float = 10.0
+const SURGE_DUR: float = 10.0
+const SURGE_CD: float = 900.0
+const SURGE_MULT: float = 5.0
+const TURBO_DUR: float = 20.0
+const TURBO_CD: float = 1200.0
+const TURBO_MULT: float = 3.0
+const FLUSH_CD: float = 600.0
+const FLUSH_MINUTES: float = 5.0
 
 # Rank flavour stat
 const RANK_BASE: float = 10.0

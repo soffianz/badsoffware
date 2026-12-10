@@ -245,7 +245,7 @@ func _build_game() -> void:
 	rate.add_theme_constant_override("separation", 10)
 	left.add_child(rate)
 	rate.add_child(IconView.make("rate", Palette.PROCS[0], 26.0))
-	inc_l = UIKit.label("", 25, Palette.PROCS[0])
+	inc_l = UIKit.label("", 30, Palette.PROCS[0])
 	inc_l.add_theme_font_override("font", UIKit.tracked(1.0))
 	rate.add_child(inc_l)
 	next_bar = BarView.new()
@@ -253,7 +253,7 @@ func _build_game() -> void:
 	next_bar.thick = 3.0
 	next_bar.custom_minimum_size = Vector2(0, 16)
 	left.add_child(next_bar)
-	next_l = UIKit.label("", 18, Palette.MUTED)
+	next_l = UIKit.label("", 27, Palette.MUTED)
 	next_l.add_theme_font_override("font", UIKit.tracked(1.5))
 	left.add_child(next_l)
 	var right: VBoxContainer = VBoxContainer.new()

@@ -56,7 +56,8 @@ func new_state() -> Dictionary:
 		"lv": lv, "p": p, "cyc": cyc, "a0": a0,
 		"mc": 0.0, "layN": 1,
 		"upg": {"clock": 0, "thru": 0, "cache": 0, "yield": 0},
-		"boost": {"burst": {"end": 0.0, "cd": 0.0}, "write": {"end": 0.0, "cd": 0.0}, "defrag": {"cd": 0.0}},
+		"boost": {"burst": {"end": 0.0, "cd": 0.0}, "write": {"end": 0.0, "cd": 0.0}, "defrag": {"cd": 0.0},
+			"surge": {"end": 0.0, "cd": 0.0}, "turbo": {"end": 0.0, "cd": 0.0}, "flush": {"cd": 0.0}},
 		"fx": {"overclock": 0.0},
 		"defrag": df,
 		"rank": 100,
@@ -90,8 +91,11 @@ func overclock_active() -> bool:
 
 func speed_mult(perm_only: bool) -> float:
 	var m: float = 1.0 + Balance.UPG_CLOCK_PER_LEVEL * float(s.upg.clock)
-	if not perm_only and boost_active("burst"):
-		m *= Balance.BURST_MULT
+	if not perm_only:
+		if boost_active("burst"):
+			m *= Balance.BURST_MULT
+		if boost_active("turbo"):
+			m *= Balance.TURBO_MULT
 	return m
 
 
@@ -102,6 +106,8 @@ func out_mult(perm_only: bool) -> float:
 			m *= Balance.SHOP_OVERCLOCK_MULT
 		if boost_active("write"):
 			m *= Balance.WRITE_MULT
+		if boost_active("surge"):
+			m *= Balance.SURGE_MULT
 	return m * Balance.REBOOT_MULT
 
 
@@ -233,7 +239,8 @@ func reboot_base() -> int:
 
 
 func reboot_total() -> int:
-	return floori(float(reboot_base()) * Balance.REBOOT_MULT * yield_mult())
+	# continuous (no inner floor), so it agrees with bytes_for_shards() and never stalls
+	return floori(sqrt(maxf(0.0, float(s.runBytes)) / Balance.REBOOT_DIVISOR) * Balance.REBOOT_MULT * yield_mult() + 0.000001)
 
 
 ## runBytes needed for the run to be worth `shards` shards in total.
@@ -335,7 +342,7 @@ func boost_cd_left(k: String) -> float:
 
 
 func boost_on_left(k: String) -> float:
-	if k == "defrag":
+	if k == "defrag" or k == "flush":
 		return 0.0
 	return maxf(0.0, (float(s.boost[k].end) - now_ms()) / 1000.0)
 
@@ -356,6 +363,17 @@ func activate_boost(k: String) -> bool:
 			for i in range(int(s.orbits)):
 				if int(s.lv[i]) > 0:
 					s["defrag"][i] = true
+		"surge":
+			s["boost"]["surge"]["cd"] = n + Balance.SURGE_CD * 1000.0
+			s["boost"]["surge"]["end"] = n + Balance.SURGE_DUR * 1000.0
+		"turbo":
+			s["boost"]["turbo"]["cd"] = n + Balance.TURBO_CD * 1000.0
+			s["boost"]["turbo"]["end"] = n + Balance.TURBO_DUR * 1000.0
+		"flush":
+			s["boost"]["flush"]["cd"] = n + Balance.FLUSH_CD * 1000.0
+			var gain: float = income_per_sec(true) * Balance.FLUSH_MINUTES * 60.0
+			earn(gain)
+			toast_msg.emit("Cache Flush: +" + Fmt.bytes(gain))
 	return true
 
 
@@ -527,10 +545,10 @@ func parse_save(text: String) -> Dictionary:
 	for k in ["clock", "thru", "cache", "yield"]:
 		st["upg"][k] = maxi(0, floori(_num(up.get(k), 0.0)))
 	var bo: Dictionary = o.get("boost", {}) if typeof(o.get("boost")) == TYPE_DICTIONARY else {}
-	for k in ["burst", "write", "defrag"]:
+	for k in ["burst", "write", "defrag", "surge", "turbo", "flush"]:
 		var b: Dictionary = bo.get(k, {}) if typeof(bo.get(k)) == TYPE_DICTIONARY else {}
 		st["boost"][k]["cd"] = _num(b.get("cd"), 0.0)
-		if k != "defrag":
+		if k != "defrag" and k != "flush":
 			st["boost"][k]["end"] = _num(b.get("end"), 0.0)
 	var fxd: Dictionary = o.get("fx", {}) if typeof(o.get("fx")) == TYPE_DICTIONARY else {}
 	st["fx"]["overclock"] = _num(fxd.get("overclock"), 0.0)
