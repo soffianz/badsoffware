@@ -7,7 +7,7 @@ var color: Color = Color.WHITE
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(150, 18)
+	custom_minimum_size = Vector2(112, 18)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -20,11 +20,12 @@ func set_level(lv: int, c: Color) -> void:
 
 func _draw() -> void:
 	var n: int = Balance.PIPS_PER_TIER
-	var gap: float = 8.0
-	var w: float = (size.x - gap * float(n - 1)) / float(n)
+	var gap: float = 6.0
+	var w: float = minf((size.x - gap * float(n - 1)) / float(n), 16.0)
+	var x0: float = size.x - (w * float(n) + gap * float(n - 1))
 	for i in range(n):
-		var r: Rect2 = Rect2(float(i) * (w + gap), 3.0, w, size.y - 6.0)
+		var r: Rect2 = Rect2(x0 + float(i) * (w + gap), (size.y - w) * 0.5, w, w)
 		if i < filled:
 			draw_rect(r, color)
 		else:
-			draw_rect(r, Color(color, 0.18))
+			draw_rect(r, Color(color, 0.55), false, 1.2)

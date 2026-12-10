@@ -343,6 +343,15 @@ func show_settings() -> void:
 		Game.s["settings"]["glow"] = "low" if String(Game.s.settings.glow) == "high" else "high"
 		show_settings())
 	body.add_child(g)
+	var sp: String = String(st.get("spin", "alt"))
+	var sp_names: Dictionary = {"alt": "ALTERNATING", "cw": "CLOCKWISE", "ccw": "COUNTER-CLOCKWISE"}
+	var spb: Button = UIKit.button("Orbit spin: " + String(sp_names[sp]), Palette.BLUE1, 26, 72)
+	spb.pressed.connect(func() -> void:
+		var order: Array = ["alt", "cw", "ccw"]
+		var nxt: String = String(order[(order.find(String(Game.s.settings.get("spin", "alt"))) + 1) % 3])
+		Game.s["settings"]["spin"] = nxt
+		show_settings())
+	body.add_child(spb)
 	var stt: Dictionary = Game.s.stats
 	_text("Reboots %d   Cycles %s   Played %s\nBest run %s   Lifetime %s" % [
 		int(stt.reboots), Fmt.short(float(stt.cycles)), Fmt.dur(float(stt.playSec)),

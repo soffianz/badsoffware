@@ -7,6 +7,10 @@ const STATUS: Array[String] = [
 
 var bg: Background
 var margin: MarginContainer
+var nav_pad: MarginContainer
+var orbit_title: Label
+var orbit_sub: Label
+var orbit_icon: IconView
 var host: WinHost
 var toast_p: PanelContainer
 var toast_l: Label
@@ -29,10 +33,10 @@ var next_l: Label
 var next_bar: BarView
 var rows: Array = []
 var rows_box: VBoxContainer
-var panel_box: PanelContainer
+var panel_box: VBoxContainer
 var orbit_btn: Button
-var collapse_btn: Button
-var reboot_btn: Button
+var collapse_btn: NavItem
+var reboot_btn: NavItem
 var ui_acc: float = 0.0
 var debug_taps: int = 0
 var debug_t: float = 0.0
@@ -47,10 +51,6 @@ func _ready() -> void:
 	bg = Background.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	margin = MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
 	_build_home()
 	_build_game()
 	host = WinHost.new()
@@ -82,10 +82,15 @@ func _apply_safe_area() -> void:
 			t = maxi(0, int(float(safe.position.y) * ky))
 			r = maxi(0, int(float(win.x - safe.end.x) * kx))
 			b = maxi(0, int(float(win.y - safe.end.y) * ky))
-	margin.add_theme_constant_override("margin_left", l + 28)
-	margin.add_theme_constant_override("margin_right", r + 28)
-	margin.add_theme_constant_override("margin_top", t + 24)
-	margin.add_theme_constant_override("margin_bottom", b + 24)
+	if margin == null:
+		return
+	margin.add_theme_constant_override("margin_left", l + 26)
+	margin.add_theme_constant_override("margin_right", r + 26)
+	margin.add_theme_constant_override("margin_top", t + 26)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	nav_pad.add_theme_constant_override("margin_bottom", b + 6)
+	nav_pad.add_theme_constant_override("margin_left", l)
+	nav_pad.add_theme_constant_override("margin_right", r)
 
 
 # ======================================================================
@@ -109,7 +114,6 @@ func _build_home() -> void:
 	home.set_anchors_preset(Control.PRESET_FULL_RECT)
 	home.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(home)
-	move_child(home, margin.get_index())
 	home_bg = TextureRect.new()
 	home_bg.texture = load("res://icons/home_bg.png")
 	home_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -199,88 +203,161 @@ func _start_game() -> void:
 # ======================================================================
 func _build_game() -> void:
 	var root: VBoxContainer = VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	game_ui = root
-	margin.add_child(root)
+	add_child(root)
+	margin = MarginContainer.new()
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(margin)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(content)
 	# HUD
 	var hud: HBoxContainer = HBoxContainer.new()
 	hud.add_theme_constant_override("separation", 14)
-	root.add_child(hud)
+	content.add_child(hud)
 	var left: VBoxContainer = VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 2)
+	left.add_theme_constant_override("separation", 0)
 	hud.add_child(left)
-	shards_l = UIKit.label("", 30, Palette.ORANGE1, true)
-	left.add_child(shards_l)
-	bytes_l = UIKit.label("", 46, Palette.GREEN1, true)
+	var sh: HBoxContainer = HBoxContainer.new()
+	sh.add_theme_constant_override("separation", 12)
+	left.add_child(sh)
+	sh.add_child(IconView.make("cube", Palette.ORANGE1, 30.0))
+	shards_l = UIKit.label("", 24, Palette.ORANGE1)
+	shards_l.add_theme_font_override("font", UIKit.tracked(3.0))
+	sh.add_child(shards_l)
+	bytes_l = UIKit.label("", 86, Color(0.93, 1.0, 1.0))
+	bytes_l.add_theme_font_override("font", UIKit.tracked(4.0))
+	bytes_l.add_theme_constant_override("outline_size", 10)
+	bytes_l.add_theme_color_override("font_outline_color", Color(0.1, 0.85, 1.0, 0.16))
 	bytes_l.mouse_filter = Control.MOUSE_FILTER_STOP
 	bytes_l.gui_input.connect(_on_bytes_input)
 	left.add_child(bytes_l)
-	inc_l = UIKit.label("", 22, Palette.MUTED)
-	left.add_child(inc_l)
-	next_l = UIKit.label("", 20, Palette.ORANGE1)
-	left.add_child(next_l)
+	var rate: HBoxContainer = HBoxContainer.new()
+	rate.add_theme_constant_override("separation", 10)
+	left.add_child(rate)
+	rate.add_child(IconView.make("rate", Palette.PROCS[0], 26.0))
+	inc_l = UIKit.label("", 25, Palette.PROCS[0])
+	inc_l.add_theme_font_override("font", UIKit.tracked(1.0))
+	rate.add_child(inc_l)
 	next_bar = BarView.new()
-	next_bar.color = Palette.ORANGE1
-	next_bar.custom_minimum_size = Vector2(0, 10)
+	next_bar.color = Palette.PROCS[0]
+	next_bar.thick = 3.0
+	next_bar.custom_minimum_size = Vector2(0, 16)
 	left.add_child(next_bar)
+	next_l = UIKit.label("", 18, Palette.MUTED)
+	next_l.add_theme_font_override("font", UIKit.tracked(1.5))
+	left.add_child(next_l)
 	var right: VBoxContainer = VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
+	right.add_theme_constant_override("separation", 6)
+	right.custom_minimum_size = Vector2(250, 0)
 	hud.add_child(right)
-	var up: Button = UIKit.button("UPGRADES", Palette.GREEN1, 22, 56)
-	up.custom_minimum_size = Vector2(210, 56)
+	var up: NavItem = NavItem.make("bars", "UPGRADES", Palette.TEXT, true, 30.0, 22)
+	up.custom_minimum_size = Vector2(0, 56)
 	up.pressed.connect(func() -> void:
 		Sfx.play("ui")
 		host.show_upgrades())
 	right.add_child(up)
-	var se: Button = UIKit.button("SETTINGS", Palette.MUTED, 22, 56)
+	var se: NavItem = NavItem.make("gear", "SETTINGS", Palette.TEXT, true, 30.0, 22)
+	se.custom_minimum_size = Vector2(0, 56)
 	se.pressed.connect(func() -> void:
 		Sfx.play("ui")
 		host.show_settings())
 	right.add_child(se)
-	# system view
+	# orbit visualisation
 	sv = SystemView.new()
 	sv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sv.custom_minimum_size = Vector2(0, 420)
-	root.add_child(sv)
-	# process panel
-	panel_box = PanelContainer.new()
-	panel_box.custom_minimum_size = Vector2(0, 640)
-	panel_box.add_theme_stylebox_override("panel", UIKit.style(Color(Palette.PANEL, 0.92), Palette.LINE, 14, 2, 12))
-	root.add_child(panel_box)
-	var pv: VBoxContainer = VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 10)
-	panel_box.add_child(pv)
-	var sc: ScrollContainer = ScrollContainer.new()
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pv.add_child(sc)
+	sv.custom_minimum_size = Vector2(0, 360)
+	content.add_child(sv)
+	# orbit rows + new orbit notice
+	panel_box = VBoxContainer.new()
+	panel_box.add_theme_constant_override("separation", 10)
+	content.add_child(panel_box)
 	rows_box = VBoxContainer.new()
-	rows_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows_box.add_theme_constant_override("separation", 8)
-	sc.add_child(rows_box)
+	rows_box.add_theme_constant_override("separation", 0)
+	panel_box.add_child(rows_box)
 	rows.resize(Balance.MAX_ORBITS)
-	for i in range(Balance.MAX_ORBITS - 1, -1, -1):
+	for i in range(Balance.MAX_ORBITS):
 		var row: ProcRow = ProcRow.new()
 		row.setup(i)
 		rows_box.add_child(row)
 		rows[i] = row
-	orbit_btn = UIKit.button("", Palette.GREEN1, 24, 90)
+	orbit_btn = Button.new()
+	orbit_btn.focus_mode = Control.FOCUS_NONE
+	orbit_btn.custom_minimum_size = Vector2(0, 104)
 	orbit_btn.pressed.connect(_on_orbit_btn)
-	pv.add_child(orbit_btn)
-	# bottom bar
+	panel_box.add_child(orbit_btn)
+	var oh: HBoxContainer = HBoxContainer.new()
+	oh.set_anchors_preset(Control.PRESET_FULL_RECT)
+	oh.offset_left = 22
+	oh.offset_right = -22
+	oh.add_theme_constant_override("separation", 18)
+	oh.alignment = BoxContainer.ALIGNMENT_BEGIN
+	oh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	orbit_btn.add_child(oh)
+	orbit_icon = IconView.make("cube", Palette.ORANGE1, 56.0)
+	orbit_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	oh.add_child(orbit_icon)
+	var vline: ColorRect = ColorRect.new()
+	vline.color = Color(1, 1, 1, 0.15)
+	vline.custom_minimum_size = Vector2(2, 0)
+	vline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	oh.add_child(vline)
+	var ov: VBoxContainer = VBoxContainer.new()
+	ov.alignment = BoxContainer.ALIGNMENT_CENTER
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	oh.add_child(ov)
+	orbit_title = UIKit.label("", 26, Palette.TEXT)
+	orbit_title.add_theme_font_override("font", UIKit.tracked(2.0))
+	ov.add_child(orbit_title)
+	orbit_sub = UIKit.label("", 22, Palette.TEXT)
+	ov.add_child(orbit_sub)
+	# bottom navigation, full width and flush with the bottom edge
+	var nav: PanelContainer = PanelContainer.new()
+	var nsb: StyleBoxFlat = StyleBoxFlat.new()
+	nsb.bg_color = Color(0.01, 0.045, 0.06, 0.96)
+	nsb.border_color = Color(0.1, 0.85, 1.0, 0.55)
+	nsb.border_width_top = 2
+	nsb.border_width_left = 2
+	nsb.border_width_right = 2
+	nsb.corner_radius_top_left = 14
+	nsb.corner_radius_top_right = 14
+	nsb.shadow_color = Color(0.1, 0.85, 1.0, 0.18)
+	nsb.shadow_size = 14
+	nav.add_theme_stylebox_override("panel", nsb)
+	root.add_child(nav)
+	nav_pad = MarginContainer.new()
+	nav.add_child(nav_pad)
 	var bar: HBoxContainer = HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 10)
-	root.add_child(bar)
-	collapse_btn = _bar_btn(bar, "COLLAPSE", Palette.MUTED, _on_collapse)
-	_bar_btn(bar, "SHOP", Palette.ORANGE1, func() -> void: host.show_shop())
-	_bar_btn(bar, "BOOSTS", Palette.BLUE1, func() -> void: host.show_boosts())
-	reboot_btn = _bar_btn(bar, "REBOOT", Palette.ORANGE2, func() -> void: host.show_reboot())
+	bar.add_theme_constant_override("separation", 0)
+	nav_pad.add_child(bar)
+	collapse_btn = _bar_btn(bar, "chev", "COLLAPSE", Palette.PROCS[0], _on_collapse)
+	_bar_div(bar)
+	_bar_btn(bar, "cart", "SHOP", Palette.ORANGE1, func() -> void: host.show_shop())
+	_bar_div(bar)
+	_bar_btn(bar, "bolt", "BOOSTS", Palette.PROCS[0], func() -> void: host.show_boosts())
+	_bar_div(bar)
+	reboot_btn = _bar_btn(bar, "reboot", "REBOOT", Palette.ORANGE1, func() -> void: host.show_reboot())
+	_apply_safe_area()
 
 
-func _bar_btn(parent: Control, text: String, col: Color, cb: Callable) -> Button:
-	var b: Button = UIKit.button(text, col, 24, 88)
+func _bar_div(parent: Control) -> void:
+	var d: ColorRect = ColorRect.new()
+	d.color = Color(1, 1, 1, 0.12)
+	d.custom_minimum_size = Vector2(2, 0)
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(d)
+
+
+func _bar_btn(parent: Control, kind: String, text: String, col: Color, cb: Callable) -> NavItem:
+	var b: NavItem = NavItem.make(kind, text, col, false, 40.0, 21)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 128)
 	b.pressed.connect(func() -> void:
 		Sfx.play("ui")
 		cb.call())
@@ -290,7 +367,9 @@ func _bar_btn(parent: Control, text: String, col: Color, cb: Callable) -> Button
 
 func _on_collapse() -> void:
 	panel_box.visible = not panel_box.visible
-	collapse_btn.text = "COLLAPSE" if panel_box.visible else "EXPAND"
+	collapse_btn.set_label("COLLAPSE" if panel_box.visible else "EXPAND", Palette.PROCS[0])
+	collapse_btn.glyph.kind = "chev" if panel_box.visible else "chev_up"
+	collapse_btn.glyph.queue_redraw()
 
 
 func _on_orbit_btn() -> void:
@@ -316,16 +395,12 @@ func _on_bytes_input(e: InputEvent) -> void:
 
 func _refresh_all() -> void:
 	var n: int = int(Game.s.orbits)
-	var reach: int = Game.outer_idx() + 1
 	for i in range(Balance.MAX_ORBITS):
 		var row: ProcRow = rows[i]
-		row.visible = i < n and i <= reach
-		if row.visible:
-			row.refresh()
+		row.refresh()
 	shards_l.text = "%s SHARDS" % Fmt.short(float(Game.s.shards))
 	bytes_l.text = Fmt.bytes(float(Game.s.bytes))
-	var inc: String = "+%s / s" % Fmt.bytes(Game.income_per_sec(false))
-	inc_l.text = inc
+	inc_l.text = "+%s / s" % Fmt.bytes(Game.income_per_sec(false))
 	next_l.text = "NEXT SHARD IN " + Fmt.bytes(Game.bytes_to_next_shard())
 	next_bar.set_frac(Game.next_shard_frac())
 	if n >= Balance.MAX_ORBITS:
@@ -334,65 +409,18 @@ func _refresh_all() -> void:
 		orbit_btn.visible = true
 		var cost: float = Game.upg_cost("orbit")
 		var can: bool = float(Game.s.shards) >= cost
-		orbit_btn.text = "NEW ORBIT  ·  %s shards" % Fmt.short(cost)
-		if not can:
-			orbit_btn.text += "\nYou have %s. Earn shards by rebooting." % Fmt.short(float(Game.s.shards))
-		UIKit.set_accent(orbit_btn, Palette.GREEN1 if can else Palette.MUTED)
+		var oc: Color = Palette.PROCS[0] if can else Palette.ORANGE1
+		orbit_title.text = "NEW ORBIT  \u2014  %s shards" % Fmt.short(cost)
+		orbit_sub.text = "Tap to open it." if can else "You have %s. Earn shards by rebooting." % Fmt.short(float(Game.s.shards))
+		orbit_icon.set_color(oc)
+		orbit_title.add_theme_color_override("font_color", oc)
+		var osb: StyleBoxFlat = UIKit.style(Color(oc, 0.05), Color(oc, 0.6), 12, 2, 8)
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			orbit_btn.add_theme_stylebox_override(st, osb)
 	if Game.can_reboot():
-		reboot_btn.text = "REBOOT +%d" % Game.reboot_total()
-		UIKit.set_accent(reboot_btn, Palette.ORANGE1)
+		reboot_btn.set_label("REBOOT +%d" % Game.reboot_total(), Palette.ORANGE1)
 	else:
-		reboot_btn.text = "REBOOT"
-		UIKit.set_accent(reboot_btn, Palette.ORANGE2 if Game.reboot_unlocked() else Palette.MUTED)
-
-
-# ======================================================================
-# Reboot animation
-# ======================================================================
-func _begin_reboot() -> void:
-	if reboot_t >= 0.0 or not Game.can_reboot():
-		return
-	Game.frozen = true
-	reboot_t = 0.0
-	reboot_applied = false
-	Sfx.play("reboot")
-	Sfx.buzz(80)
-
-
-func _tick_reboot(delta: float) -> void:
-	reboot_t += delta
-	var t: float = reboot_t
-	if t < 0.6:
-		var u: float = t / 0.6
-		sv.rf = 1.0 - u * u
-		sv.flicker = u
-	else:
-		if not reboot_applied:
-			reboot_applied = true
-			var gain: int = Game.do_reboot()
-			Game.frozen = false
-			Game.save_game()
-			Game.frozen = true
-			sv.flash = 1.0
-			show_toast("Rebooted. +%d shards" % gain)
-			_refresh_all()
-		sv.flicker = 0.0
-		sv.rf = smoothstep(0.0, 1.0, clampf((t - 0.6) / 0.6, 0.0, 1.0))
-	if t >= Balance.REBOOT_ANIM_SEC:
-		reboot_t = -1.0
-		sv.rf = 1.0
-		sv.flicker = 0.0
-		Game.frozen = false
-
-
-# ======================================================================
-# Windows callbacks
-# ======================================================================
-func _on_import(st: Dictionary) -> void:
-	Game.replace_state(st)
-	Game.save_game()
-	_refresh_all()
-	show_toast("Save imported")
+		reboot_btn.set_label("REBOOT", Palette.ORANGE2 if Game.reboot_unlocked() else Palette.MUTED)
 
 
 func _on_wipe() -> void:
@@ -458,7 +486,7 @@ func _process(delta: float) -> void:
 		_tick_reboot(delta)
 	for i in range(Balance.MAX_ORBITS):
 		var row: ProcRow = rows[i]
-		if row.visible:
+		if row.last_state == 1:
 			row.bar.set_frac(float(Game.s.p[i]))
 	ui_acc += delta
 	if ui_acc >= 0.08:

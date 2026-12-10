@@ -17,6 +17,6 @@ static var LINE: Color = Color.html("#1F4435")
 
 ## One hue per orbit, inner to outer.
 static var PROCS: Array[Color] = [
-	Color.html("#4FB3FF"), Color.html("#2FE3E8"), Color.html("#00E58F"), Color.html("#A8F04A"), Color.html("#FFD84F"),
-	Color.html("#FF9A3D"), Color.html("#FF5A4A"), Color.html("#FF4FA3"), Color.html("#B66CFF"), Color.html("#7B84FF")
+	Color.html("#19E6F5"), Color.html("#B44CFF"), Color.html("#FFA31A"), Color.html("#2F8CFF"), Color.html("#FF3FD0"),
+	Color.html("#2CF59B"), Color.html("#FF5C5C"), Color.html("#C4F03A"), Color.html("#66D9FF"), Color.html("#7C7CFF")
 ]

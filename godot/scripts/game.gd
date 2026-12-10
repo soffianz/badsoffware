@@ -61,7 +61,7 @@ func new_state() -> Dictionary:
 		"defrag": df,
 		"rank": 100,
 		"stats": {"reboots": 0, "cycles": 0, "playSec": 0.0, "created": now_ms(), "bestRun": 0.0},
-		"settings": {"vol": 0.6, "haptics": true, "floaty": true, "glow": "high", "buy": 0}
+		"settings": {"vol": 0.6, "haptics": true, "floaty": true, "glow": "high", "buy": 0, "spin": "alt"}
 	}
 
 
@@ -545,6 +545,7 @@ func parse_save(text: String) -> Dictionary:
 	st["settings"]["haptics"] = se.get("haptics", true) != false
 	st["settings"]["floaty"] = se.get("floaty", true) != false
 	st["settings"]["glow"] = "low" if se.get("glow", "high") == "low" else "high"
+	st["settings"]["spin"] = String(se.get("spin", "alt")) if String(se.get("spin", "alt")) in ["alt", "cw", "ccw"] else "alt"
 	st["rank"] = rank_for(float(st.lifetime))
 	return st
 

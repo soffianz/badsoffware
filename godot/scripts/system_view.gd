@@ -99,6 +99,13 @@ func _installed(i: int) -> bool:
 
 ## Even orbits (counting from the inside) run counter-clockwise, odd ones clockwise.
 func _dir(i: int) -> float:
+	if decor:
+		return 1.0
+	match String(Game.s.settings.get("spin", "alt")):
+		"cw":
+			return -1.0
+		"ccw":
+			return 1.0
 	return 1.0 if i % 2 == 0 else -1.0
 
 
@@ -122,7 +129,7 @@ func _draw() -> void:
 		var r: float = ring_radius(i)
 		var col: Color = _col(i)
 		if _installed(i):
-			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.28 + 0.4 * float(pulse[i])), 2.0, true)
+			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.85 + 0.15 * float(pulse[i])), 2.0, true)
 			# trail behind the body (the body travels counter-clockwise)
 			var th: float = -PI * 0.5 - _dir(i) * _phase(i) * TAU
 			var steps: int = 14
@@ -132,7 +139,7 @@ func _draw() -> void:
 				var al: float = 0.5 * (1.0 - float(k) / float(steps))
 				draw_arc(c, r, minf(a0, a1), maxf(a0, a1) + 0.002, 3, Color(col, al), 4.0, true)
 		else:
-			_dashed_ring(c, r, Color(col, 0.18))
+			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.32), 1.5, true)
 	# bodies
 	for i in range(n):
 		if not _installed(i):
@@ -142,10 +149,12 @@ func _draw() -> void:
 		draw_circle(pos, rad, _col(i))
 		draw_circle(pos, rad * 0.45, Color(1, 1, 1, 0.9))
 	# core
-	var core_r: float = 30.0 * rf
-	draw_circle(c, core_r, Color(0.04, 0.09, 0.07))
-	draw_circle(c, core_r * 0.8, Palette.GREEN1)
-	draw_circle(c, core_r * 0.4, Color(0.9, 1.0, 0.95))
+	var half: float = minf(size.x, size.y) * 0.5 * Balance.ORBIT_FIT
+	draw_arc(c, half * 0.15 * rf, 0.0, TAU, 96, Color(0.18, 0.55, 1.0, 0.55), 1.5, true)
+	var core_r: float = 27.0 * rf * (1.0 + 0.07 * sin(t * 2.1))
+	draw_circle(c, core_r, Color(0.05, 0.62, 0.78))
+	draw_circle(c, core_r * 0.72, Color(0.25, 0.9, 1.0))
+	draw_circle(c, core_r * 0.34, Color(0.92, 1.0, 1.0))
 	# floaters
 	for f in floaters:
 		var age: float = float(f.age)
@@ -183,9 +192,9 @@ func paint_glow(layer: Control) -> void:
 		layer.draw_arc(c, r, 0.0, TAU, 160, Color(col, (0.05 + boost * 0.12) * k), 22.0, true)
 		layer.draw_arc(c, r, 0.0, TAU, 160, Color(col, (0.09 + boost * 0.2) * k), 9.0, true)
 	# core: wide teal bloom, mid green, hot white centre
-	_glow(layer, c, 300.0 * rf, Color(0.0, 0.8, 0.5, 0.20 * k * breathe))
-	_glow(layer, c, 170.0 * rf, Color(0.0, 0.95, 0.6, 0.42 * k * breathe))
-	_glow(layer, c, 80.0 * rf, Color(0.55, 1.0, 0.85, 0.65 * k))
+	_glow(layer, c, 240.0 * rf, Color(0.0, 0.55, 0.9, 0.16 * k * breathe))
+	_glow(layer, c, 130.0 * rf, Color(0.0, 0.8, 1.0, 0.36 * k * breathe))
+	_glow(layer, c, 66.0 * rf, Color(0.5, 0.95, 1.0, 0.6 * k))
 	_glow(layer, c, 38.0 * rf, Color(1.0, 1.0, 1.0, 0.55 * k))
 	# bodies: layered halo, flares on payout
 	for i in range(_count()):

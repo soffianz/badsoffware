@@ -13,9 +13,16 @@ static func font() -> Font:
 			_font = load(path)
 		else:
 			var sf: SystemFont = SystemFont.new()
-			sf.font_names = PackedStringArray(["JetBrains Mono", "Roboto Mono", "Consolas", "monospace"])
+			sf.font_names = PackedStringArray(["Rajdhani", "Inter", "Roboto", "Noto Sans", "sans-serif"])
 			_font = sf
 	return _font
+
+
+static func tracked(spacing: float) -> Font:
+	var fv: FontVariation = FontVariation.new()
+	fv.base_font = font()
+	fv.spacing_glyph = int(spacing)
+	return fv
 
 
 static func bold_font() -> Font:
