@@ -49,6 +49,7 @@ func _ready() -> void:
 	add_child(bg)
 	margin = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
 	_build_home()
 	_build_game()
@@ -94,6 +95,12 @@ const HOME_W: float = 941.0
 const HOME_H: float = 1672.0
 var home_bg: TextureRect
 var play_btn: TextureButton
+var orb_outer: TextureRect
+var orb_inner: TextureRect
+var orb_t: float = 0.0
+const ORB_CX: float = 471.5
+const ORB_CY: float = 754.0
+const ORB_R: float = 240.0
 
 
 func _build_home() -> void:
@@ -110,6 +117,8 @@ func _build_home() -> void:
 	home_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	home_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	home.add_child(home_bg)
+	orb_outer = _orb_layer("res://icons/orbit_outer.png")
+	orb_inner = _orb_layer("res://icons/orbit_inner.png")
 	status_l = UIKit.label("", 30, Palette.TEXT, false, HORIZONTAL_ALIGNMENT_CENTER)
 	home.add_child(status_l)
 	play_btn = TextureButton.new()
@@ -127,6 +136,16 @@ func _build_home() -> void:
 	_layout_home()
 
 
+func _orb_layer(path: String) -> TextureRect:
+	var t: TextureRect = TextureRect.new()
+	t.texture = load(path)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	home.add_child(t)
+	return t
+
+
 ## Places the overlay on the "cover" fitted background, in background-image pixels.
 func _layout_home() -> void:
 	if home == null or play_btn == null:
@@ -136,15 +155,20 @@ func _layout_home() -> void:
 		return
 	var sc: float = maxf(vs.x / HOME_W, vs.y / HOME_H)
 	var off: Vector2 = (vs - Vector2(HOME_W, HOME_H) * sc) * 0.5
+	for o in [orb_outer, orb_inner]:
+		var d: float = ORB_R * 2.0 * sc
+		o.size = Vector2(d, d)
+		o.pivot_offset = Vector2(d, d) * 0.5
+		o.position = off + Vector2(ORB_CX - ORB_R, ORB_CY - ORB_R) * sc
 	status_l.position = off + Vector2(0.0, 1262.0) * sc
 	status_l.size = Vector2(vs.x, 40.0 * sc)
 	status_l.position.x = 0.0
-	var bw: float = 900.0 * sc
+	var bw: float = minf(900.0 * sc, vs.x * 0.96)
 	var bh: float = bw * 256.0 / 880.0
 	play_btn.size = Vector2(bw, bh)
 	play_btn.pivot_offset = play_btn.size * 0.5
 	play_btn.position = Vector2(vs.x * 0.5 - bw * 0.5, (off.y + 1409.0 * sc) - bh * 0.5)
-	sum_l.position = Vector2(0.0, (off.y + 1470.0 * sc))
+	sum_l.position = Vector2(0.0, (off.y + 1409.0 * sc) + bh * 0.37)
 	sum_l.size = Vector2(vs.x, 40.0 * sc)
 
 
@@ -416,6 +440,13 @@ func _process(delta: float) -> void:
 		if toast_t <= 0.0:
 			toast_p.visible = false
 	if home.visible:
+		orb_t += delta
+		orb_outer.rotation_degrees = orb_t * 2.4
+		orb_inner.rotation_degrees = -orb_t * 6.0
+		var gi: float = 0.93 + 0.07 * sin(orb_t * 1.7)
+		orb_inner.modulate = Color(gi, gi, gi, 1.0)
+		var gp: float = 0.94 + 0.06 * sin(orb_t * 2.2)
+		play_btn.modulate = Color(gp, gp, gp, 1.0)
 		status_t += delta
 		if status_t > 2.4:
 			status_t = 0.0
