@@ -358,7 +358,7 @@ func show_settings() -> void:
 	w.pressed.connect(func() -> void:
 		show_confirm("WIPE SAVE", "This deletes everything, including shards and upgrades. No undo.", "WIPE", func() -> void: request_wipe.emit()))
 	body.add_child(w)
-	_text("BSW: Data Cycle  ·  v1.0", 20, Palette.MUTED)
+	_text("Data Cycle  ·  v1.0", 20, Palette.MUTED)
 
 
 func _toggle(label: String, key: String) -> void:

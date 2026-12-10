@@ -1,4 +1,4 @@
-# BSW: Data Cycle (Godot 4.3)
+# Data Cycle (Godot 4.3)
 
 Native Android port of the HTML prototype. GDScript only, Compatibility renderer, portrait 1080x1920.
 

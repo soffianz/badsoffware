@@ -102,9 +102,16 @@ func _build_home() -> void:
 	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vb.add_theme_constant_override("separation", 10)
 	home.add_child(vb)
-	vb.add_child(UIKit.spacer(120))
-	vb.add_child(UIKit.label("BSW", 170, Palette.GREEN1, true, HORIZONTAL_ALIGNMENT_CENTER))
-	vb.add_child(UIKit.label("D A T A   C Y C L E", 46, Palette.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER))
+	vb.add_child(UIKit.spacer(90))
+	var logo: TextureRect = TextureRect.new()
+	logo.texture = load("res://icons/badsoffware_logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(0, 240)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(logo)
+	vb.add_child(UIKit.spacer(30))
+	vb.add_child(UIKit.label("D A T A   C Y C L E", 64, Palette.GREEN1, true, HORIZONTAL_ALIGNMENT_CENTER))
 	var gap: Control = Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
