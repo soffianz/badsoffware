@@ -45,13 +45,20 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 /* home */
 #home{position:absolute;inset:0;z-index:20;transition:opacity .5s ease,transform .5s ease}
 #home.out{opacity:0;transform:scale(1.15);pointer-events:none}
-#home .title{position:absolute;top:17%;left:0;right:0;text-align:center;font-weight:700;font-size:2.15em;letter-spacing:.05em;
-  background:linear-gradient(90deg,#00E58F,#00A86B);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 14px rgba(0,229,143,.45))}
-#home .sub{position:absolute;top:calc(17% + 3.6em);left:0;right:0;text-align:center;color:var(--mut);font-size:.9em;letter-spacing:.08em}
-#playBtn{position:absolute;left:50%;bottom:20%;transform:translateX(-50%);min-width:240px;min-height:72px;font-size:1.6em;font-weight:700;
-  letter-spacing:.1em;color:var(--g1);border-color:var(--g2)}
+#home::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,rgba(10,12,11,0) 38%,rgba(10,12,11,.7) 100%)}
+#home .logo{position:absolute;top:calc(8% + var(--sat));left:0;right:0;text-align:center}
+#home .bsw{font-size:4.8em;font-weight:700;line-height:1;letter-spacing:.14em;padding-left:.14em;
+  background:linear-gradient(180deg,#7dffcb 0%,#00E58F 45%,#00A86B 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(0,229,143,.5))}
+#home .dc{font-size:1.2em;font-weight:700;letter-spacing:.6em;padding-left:.6em;color:var(--tx);margin-top:.35em;text-shadow:0 0 12px rgba(0,229,143,.35)}
+#home .rule{width:7em;height:2px;margin:1.1em auto .9em;background:linear-gradient(90deg,transparent,#00E58F,transparent)}
+#home .sub{color:var(--mut);font-size:.82em;letter-spacing:.14em}
+#playBtn{position:absolute;left:50%;bottom:calc(14% + var(--sab));transform:translateX(-50%);min-width:240px;min-height:72px;font-size:1.5em;font-weight:700;
+  letter-spacing:.35em;padding-left:1em;color:var(--g1);border-color:var(--g2);animation:playPulse 2.6s ease-in-out infinite}
+#playBtn::before,#playBtn::after{width:1.1em;height:1.1em}
 #playBtn:active{transform:translateX(-50%) translateY(2px) scale(.97)}
+@keyframes playPulse{0%,100%{box-shadow:0 0 0 rgba(0,229,143,0)}50%{box-shadow:0 0 26px rgba(0,229,143,.32)}}
+#resume{position:absolute;left:0;right:0;bottom:calc(8.5% + var(--sab));text-align:center;color:var(--mut);font-size:.78em;letter-spacing:.06em}
 #ver{position:absolute;right:calc(.8em + var(--sar));bottom:calc(.6em + var(--sab));color:var(--mut);font-size:.8em}
 #cloud{position:absolute;left:calc(.8em + var(--sal));bottom:calc(.6em + var(--sab));color:#4b5651;font-size:.7em}
 
@@ -60,33 +67,33 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #ui.on{opacity:1}
 #ui.on > *{pointer-events:auto}
 #ui > .nopt{pointer-events:none!important}
-#tl{position:absolute;top:calc(.6em + var(--sat));left:calc(.7em + var(--sal));pointer-events:none}
-#tl > *{pointer-events:auto}
-#shardRow{display:flex;align-items:center;gap:.35em;color:var(--o1);font-size:1em;font-weight:700;height:1.5em}
+#hud{position:absolute;top:calc(.6em + var(--sat));left:calc(.8em + var(--sal));right:calc(.8em + var(--sar))}
+#hudTop{display:flex;justify-content:space-between;align-items:center;gap:.5em}
+#shardRow{display:flex;align-items:center;gap:.35em;color:var(--o1);font-weight:700;font-size:.95em;height:1.4em}
 #shardRow svg{width:1.15em;height:1.15em}
 #bytesTxt{font-size:1.85em;font-weight:700;line-height:1.25;color:var(--tx);text-shadow:0 0 14px rgba(0,229,143,.25);white-space:nowrap}
-#chips{display:flex;flex-wrap:wrap;gap:.3em;margin:.25em 0 0;max-width:55vw}
+#tr{display:flex;gap:.55em}
+#tr .btn{color:var(--g1)}
+#sysBar{display:flex;align-items:center;gap:.8em;margin-top:.8em}
+#miniF{width:3.6em;height:3.6em;padding:.2em;flex:none}
+#mini{display:block;width:100%;height:100%}
+#sysMid{flex:1;min-width:0}
+#sysMid .lbl{font-size:.7em;color:var(--mut);letter-spacing:.08em;margin-bottom:.3em}
+#chips{position:absolute;left:calc(.8em + var(--sal));top:calc(9.4em + var(--sat));display:flex;flex-direction:column;align-items:flex-start;gap:.3em}
 .chip{font-size:.72em;padding:.15em .5em;border:1px solid #29473b;background:#0c1210;color:var(--g1);white-space:nowrap}
 .chip.o{color:var(--o1);border-color:#5a4524}
 .chip.b{color:var(--b1);border-color:#24435e}
-#tlTop{display:flex;align-items:center;gap:.6em}
-#tlBtns{display:flex;flex-direction:column;gap:.6em;margin-top:.5em}
-#tlBtns .btn{color:var(--g1)}
-#sysWin{position:absolute;top:calc(.6em + var(--sat));right:calc(.7em + var(--sar));width:7.4em}
-#miniF{width:7.4em;height:7.4em;padding:.3em}
-#mini{display:block;width:100%;height:100%}
-#sysWin .lbl{font-size:.75em;color:var(--tx);text-align:center;letter-spacing:.04em;margin:.5em 0 .3em}
 .pbar{position:relative;height:1.35em;background:#0a0e0c;border:1px solid #1b2e26;overflow:hidden}
 .pbar .fill{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,var(--g2),var(--g1))}
 .pbar .t{position:relative;z-index:1;display:block;text-align:center;font-size:.72em;line-height:1.9em;font-weight:700;text-shadow:0 1px 2px #000}
-#rank{font-size:.85em;text-align:right;color:var(--g1);margin-top:.4em;font-weight:700}
+#rank{font-size:.95em;color:var(--g1);font-weight:700;flex:none}
 
-#panel{position:absolute;left:.3em;right:.3em;bottom:calc(5.2em + var(--sab));height:38%;border-top:2px solid var(--g2);display:flex;flex-direction:column;
+#panel{position:absolute;left:.6em;right:.6em;bottom:calc(5.3em + var(--sab));height:36%;display:flex;flex-direction:column;
   transition:transform .35s ease,opacity .35s ease}
 #panel.hide{transform:translateY(135%);opacity:0;pointer-events:none!important}
 #rows{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;
-  display:flex;flex-direction:column;gap:.4em;padding:.35em 0 0;overscroll-behavior:contain}
-.row{display:flex;gap:.55em;padding:.45em .5em;flex:none}
+  display:flex;flex-direction:column;gap:.6em;padding:.3em .1em 0;overscroll-behavior:contain}
+.row{display:flex;gap:.75em;padding:.6em .7em;flex:none}
 .row .rl{flex:1;min-width:0}
 .row .rt{display:flex;align-items:baseline;gap:.4em;margin-bottom:.25em;font-size:.95em}
 .row .dot{width:.6em;height:.6em;border-radius:50%;flex:none;align-self:center}
@@ -107,12 +114,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
   padding:.2em;font-weight:700;font-size:.92em;color:var(--tx);border-color:var(--g2)}
 .row .buy small{font-size:.72em;color:var(--mut);font-weight:400}
 .row .buy.no{border-color:#5a2630;color:var(--bad)}
-#orbRow{position:sticky;bottom:0;flex:none;min-height:3.3em;margin-top:auto;color:var(--o1);font-weight:700;font-size:.9em;
+#orbRow{position:sticky;z-index:5;bottom:0;flex:none;min-height:3.3em;margin-top:auto;color:var(--o1);font-weight:700;font-size:.9em;
   display:flex;flex-direction:column;gap:.15em;align-items:center;justify-content:center;text-align:center;border-color:#57391d;--br:var(--o1);width:100%}
 #orbRow small{font-size:.75em;font-weight:400;color:var(--mut)}
 #bottom{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;
-  padding:.5em .8em calc(.5em + var(--sab));height:calc(4.7em + var(--sab))}
-#bottom .btn{width:60px;height:60px}
+  padding:.5em 1.2em calc(.6em + var(--sab));height:calc(4.7em + var(--sab))}
+#bottom .btn{width:56px;height:56px}
+.btn.ready{border-color:var(--g1)!important;animation:rdy 1.5s ease-in-out infinite}
+@keyframes rdy{0%,100%{box-shadow:0 0 0 rgba(0,229,143,0)}50%{box-shadow:0 0 16px rgba(0,229,143,.55)}}
 #saved{position:absolute;top:calc(.2em + var(--sat));left:50%;transform:translateX(-50%);font-size:.65em;color:var(--g2);opacity:0;transition:opacity .25s;pointer-events:none!important}
 #saved.on{opacity:1}
 #toast{position:absolute;left:50%;bottom:calc(5.7em + var(--sab));transform:translateX(-50%) translateY(10px);max-width:88%;padding:.55em .9em;
@@ -160,29 +169,37 @@ textarea{width:100%;height:9em;background:#080b0a;color:var(--g1);border:1px sol
   <canvas id="cv"></canvas>
 
   <div id="home">
-    <div class="title">BSW: DATA CYCLE</div>
-    <div class="sub">badsoffware // idle system</div>
+    <div class="logo">
+      <div class="bsw">BSW</div>
+      <div class="dc">DATA CYCLE</div>
+      <div class="rule"></div>
+      <div class="sub">badsoffware // idle system</div>
+    </div>
     <button id="playBtn" class="btn frame">Play</button>
+    <div id="resume"></div>
     <div id="cloud"></div>
     <div id="ver">v0.1</div>
   </div>
 
   <div id="ui">
-    <div id="tl">
-      <div id="tlTop"><div id="shardRow"><span id="shardIcon"></span><span id="shardTxt">0</span></div>
-      <div id="bytesTxt">0 B</div></div>
-      <div id="chips"></div>
-      <div id="tlBtns">
-        <button id="btnSettings" class="btn frame sq" aria-label="Settings"></button>
-        <button id="btnUpg" class="btn frame sq blue" aria-label="Upgrades" style="color:var(--b1)"></button>
+    <div id="hud">
+      <div id="hudTop">
+        <div id="cur">
+          <div id="shardRow"><span id="shardIcon"></span><span id="shardTxt">0</span></div>
+          <div id="bytesTxt">0 B</div>
+        </div>
+        <div id="tr">
+          <button id="btnUpg" class="btn frame sq blue" aria-label="Upgrades" style="color:var(--b1)"></button>
+          <button id="btnSettings" class="btn frame sq" aria-label="Settings"></button>
+        </div>
+      </div>
+      <div id="sysBar">
+        <div id="miniF" class="frame"><canvas id="mini"></canvas></div>
+        <div id="sysMid"><div class="lbl">YOUR SYSTEM</div><div class="pbar"><i class="fill" id="sysFill"></i><span class="t" id="sysTxt">1/10</span></div></div>
+        <div id="rank">Rank 100</div>
       </div>
     </div>
-    <div id="sysWin">
-      <div id="miniF" class="frame"><canvas id="mini"></canvas></div>
-      <div class="lbl">Your System</div>
-      <div class="pbar"><i class="fill" id="sysFill"></i><span class="t" id="sysTxt">1/10</span></div>
-      <div id="rank">Rank 100</div>
-    </div>
+    <div id="chips"></div>
     <div id="panel">
       <div id="rows"></div>
     </div>
@@ -225,7 +242,7 @@ const BALANCE = {
     thru:  { base: 2,  growth: 1.55, perLevel: 0.30 },     // +30% payouts
     cache: { base: 1,  growth: 1.45, baseMinutes: 120, perLevelMinutes: 15 }
   },
-  reboot: { divisor: 2500, mult: 1.0 },                    // floor(sqrt(runBytes / divisor)) * mult
+  reboot: { divisor: 2500, mult: 1.0, outerCycles: 3 },   // reboot unlocks once the outermost open orbit completes this many cycles in the run                    // floor(sqrt(runBytes / divisor)) * mult
   offline: { windowAfterSec: 60, rate: 1.0 },
   shop: {
     overclock: { cost: 20, minutes: 15, mult: 2 },
@@ -345,6 +362,7 @@ function newState() {
     orbits: B.startOrbits,
     lv: lv,
     p: new Array(n).fill(0),
+    cyc: new Array(n).fill(0),
     a0: Array.from({ length: n }, () => Math.random() * TAU),
     upg: { clock: 0, thru: 0, cache: 0 },
     boost: { burst: { end: 0, cd: 0 }, write: { end: 0, cd: 0 }, defrag: { cd: 0 } },
@@ -444,11 +462,14 @@ function cacheCapSec() { return (B.upgrades.cache.baseMinutes + B.upgrades.cache
 // --- reboot
 function rebootBase() { return Math.floor(Math.sqrt(Math.max(0, G.runBytes) / B.reboot.divisor)); }
 function rebootTotal() { return Math.floor(rebootBase() * B.reboot.mult); }
+function rebootCycles() { return G.cyc[G.orbits - 1] || 0; }
+function rebootUnlocked() { return rebootCycles() >= B.reboot.outerCycles; }
+function canReboot() { return rebootUnlocked() && rebootTotal() >= 1; }
 function doReboot() {
   const gain = rebootTotal();
   G.shards += gain;
   G.bytes = 0; G.runBytes = 0;
-  for (let i = 0; i < B.maxOrbits; i++) { G.lv[i] = 0; G.p[i] = 0; G.a0[i] = Math.random() * TAU; G.defrag[i] = false; }
+  for (let i = 0; i < B.maxOrbits; i++) { G.lv[i] = 0; G.p[i] = 0; G.cyc[i] = 0; G.a0[i] = Math.random() * TAU; G.defrag[i] = false; }
   G.lv[0] = 1;
   G.fx.overclock = 0;
   G.stats.reboots++;
@@ -501,7 +522,7 @@ function simStep(dt) {
       const pay = payout(i, false);
       let amt = pay * n;
       if (G.defrag[i]) { amt += pay * (B.boosts.defrag.mult - 1); G.defrag[i] = false; }
-      earn(amt); G.stats.cycles += n;
+      earn(amt); G.stats.cycles += n; G.cyc[i] += n;
       if (hooks.cycle) hooks.cycle(i, amt);
     }
   }
@@ -512,6 +533,8 @@ function creditAway(awaySec) {
   const used = Math.min(Math.max(0, awaySec), cap);
   const gain = incomePerSec(true) * used * B.offline.rate;
   if (gain > 0) earn(gain);
+  const oi = G.orbits - 1;
+  if (G.lv[oi] > 0) G.cyc[oi] += Math.floor(used * speedMult(true) / cycleTime(oi));
   return { away: awaySec, cap: cap, used: used, gain: gain };
 }
 
@@ -538,6 +561,7 @@ function parseSave(str) {
     for (let i = 0; i < n; i++) {
       s.lv[i] = Math.max(0, Math.floor(num(o.lv && o.lv[i], s.lv[i])));
       s.p[i] = clamp(num(o.p && o.p[i], 0), 0, 0.99999);
+      s.cyc[i] = Math.max(0, Math.floor(num(o.cyc && o.cyc[i], 0)));
       s.a0[i] = num(o.a0 && o.a0[i], s.a0[i]);
       s.defrag[i] = !!(o.defrag && o.defrag[i]);
     }
@@ -698,12 +722,22 @@ const stars = Array.from({ length: 38 }, () => ({ x: Math.random(), y: Math.rand
 const view = { collapse: 0, collapseTarget: 0, homeMix: 1, flash: 0, nVis: 2 };
 const mode = { v: 'home' };   // home | trans | game
 let transT = 0;
-const decor = Array.from({ length: 3 }, (_, i) => ({ th: Math.random() * TAU, w: 0.55 / Math.sqrt(i + 1) }));
+const decor = Array.from({ length: 6 }, (_, i) => ({ th: Math.random() * TAU, w: 0.7 / Math.pow(i + 1, 0.8) }));
 
 let curN = 4;   // number of visible rings (open + the dashed next one); radii stretch to fill the play area
-function orbitR(i) { return baseW * (B.orbitInner + (B.orbitOuter - B.orbitInner) * i / (Math.max(curN, 2) - 1)); }
+let maxRNow = 140;
+const LY = { top: 100, panelTop: 480, barTop: 780 };
+function orbitR(i) { const inner = Math.min(baseW * B.orbitInner, maxRNow * 0.25); return inner + (maxRNow - inner) * i / (Math.max(curN, 2) - 1); }
+function measureLayout() {
+  const hud = $('#hud'), pn = $('#panel'), bt = $('#bottom');
+  LY.top = hud.offsetTop + hud.offsetHeight + 8; LY.panelTop = pn.offsetTop; LY.barTop = bt.offsetTop;
+}
+function gameGeom() {
+  const e = ease(view.collapse), bot = lerp(LY.panelTop, LY.barTop, e) - 8;
+  return { cy: (LY.top + bot) / 2, maxR: Math.max(40, Math.min(baseW * B.orbitOuter, (bot - LY.top) / 2 - 4)) };
+}
 function procR(i) { return baseW * (0.010 + 0.0017 * (i + 1)); }
-function gameCy() { return lerp(H * 0.345, H * 0.47, ease(view.collapse)); }
+function gameCy() { return gameGeom().cy; }
 
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -711,7 +745,7 @@ function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cx = W / 2; baseW = Math.min(W, H * 0.55);
-  buildGrid(); buildSprites(); setupMini();
+  buildGrid(); buildSprites(); measureLayout(); setupMini();
 }
 function buildGrid() {
   gridImg = document.createElement('canvas'); gridImg.width = Math.round(W * DPR); gridImg.height = Math.round(H * DPR);
@@ -722,19 +756,29 @@ function buildGrid() {
   for (let y = 0.5; y < H; y += 60) { g.moveTo(0, y); g.lineTo(W, y); }
   g.stroke();
 }
+let glows = [], glowMeta = [];
 function buildSprites() {
-  sprites = []; spriteMeta = [];
+  sprites = []; spriteMeta = []; glows = []; glowMeta = [];
   const hi = G.settings.glow === 'high';
   for (let i = 0; i < B.maxOrbits; i++) {
-    const r = procR(i), pad = hi ? r * 2.6 : r * 1.4, size = Math.ceil((r + pad) * 2);
-    const c = document.createElement('canvas'); c.width = Math.ceil(size * DPR); c.height = Math.ceil(size * DPR);
-    const g = c.getContext('2d'); g.scale(DPR, DPR); const m = size / 2, col = PCOL[i];
-    const gr = g.createRadialGradient(m, m, r * 0.6, m, m, r + pad);
-    gr.addColorStop(0, rgba(col, hi ? 0.5 : 0.3)); gr.addColorStop(1, rgba(col, 0));
-    g.fillStyle = gr; g.beginPath(); g.arc(m, m, r + pad, 0, TAU); g.fill();
+    const r = procR(i), col = PCOL[i], light = mixC(col, [255, 255, 255], 0.5);
+    // body
+    let bs = Math.ceil(r * 2 + 4), c = document.createElement('canvas'); c.width = Math.ceil(bs * DPR); c.height = Math.ceil(bs * DPR);
+    let g = c.getContext('2d'); g.scale(DPR, DPR); let m = bs / 2;
     g.fillStyle = rgba(col, 1); g.beginPath(); g.arc(m, m, r, 0, TAU); g.fill();
-    g.strokeStyle = rgba(mixC(col, [255, 255, 255], 0.45), 1); g.lineWidth = 2; g.beginPath(); g.arc(m, m, r - 1, 0, TAU); g.stroke();
-    sprites.push(c); spriteMeta.push(size);
+    const hl = g.createRadialGradient(m - r * 0.35, m - r * 0.35, 0, m, m, r);
+    hl.addColorStop(0, 'rgba(255,255,255,0.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hl; g.beginPath(); g.arc(m, m, r, 0, TAU); g.fill();
+    g.strokeStyle = rgba(light, 1); g.lineWidth = 2; g.beginPath(); g.arc(m, m, r - 1, 0, TAU); g.stroke();
+    sprites.push(c); spriteMeta.push(bs);
+    // glow (drawn additively)
+    const gr = r * (hi ? 4.6 : 2.6), gs = Math.ceil(gr * 2); c = document.createElement('canvas'); c.width = Math.ceil(gs * DPR); c.height = Math.ceil(gs * DPR);
+    g = c.getContext('2d'); g.scale(DPR, DPR); m = gs / 2;
+    const k = r / gr, gg = g.createRadialGradient(m, m, 0, m, m, gr), s0 = hi ? 1 : 0.7;
+    gg.addColorStop(0, rgba(col, 0.95 * s0)); gg.addColorStop(k, rgba(col, 0.65 * s0)); gg.addColorStop(Math.max(k + 0.08, 0.4), rgba(col, 0.22 * s0));
+    gg.addColorStop(0.7, rgba(col, 0.06 * s0)); gg.addColorStop(1, rgba(col, 0));
+    g.fillStyle = gg; g.beginPath(); g.arc(m, m, gr, 0, TAU); g.fill();
+    glows.push(c); glowMeta.push(gs);
   }
 }
 
@@ -772,22 +816,42 @@ function ring(cy, R, dashed, a, glow) {
   ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
 }
 function drawCore(cy, a, pulse) {
-  const r0 = baseW * 0.034, gR = baseW * (0.10 + 0.012 * pulse);
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, gR);
-  g.addColorStop(0, 'rgba(255,255,255,' + (0.95 * a) + ')'); g.addColorStop(0.22, 'rgba(255,230,180,' + (0.8 * a) + ')');
-  g.addColorStop(0.5, 'rgba(255,193,94,' + (0.28 * a) + ')'); g.addColorStop(1, 'rgba(255,193,94,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, gR, 0, TAU); ctx.fill();
+  const r0 = baseW * 0.034, hi = G.settings.glow === 'high';
+  ctx.globalCompositeOperation = 'lighter';
+  const radial = (R, stops) => { const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); for (const st of stops) g.addColorStop(st[0], st[1]); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill(); };
+  if (hi) radial(baseW * (0.26 + 0.015 * pulse), [[0, 'rgba(255,140,50,' + (0.30 * a) + ')'], [0.4, 'rgba(255,110,40,' + (0.10 * a) + ')'], [1, 'rgba(255,110,40,0)']]);
+  radial(baseW * (0.13 + 0.012 * pulse), [[0, 'rgba(255,240,210,' + (0.95 * a) + ')'], [0.25, 'rgba(255,200,120,' + (0.6 * a) + ')'], [0.6, 'rgba(255,150,60,' + (0.18 * a) + ')'], [1, 'rgba(255,150,60,0)']]);
+  if (hi) {   // lens flare cross
+    const L = baseW * (0.20 + 0.015 * pulse), fa = 0.4 * a;
+    let g = ctx.createLinearGradient(cx - L, 0, cx + L, 0); g.addColorStop(0, 'rgba(255,220,170,0)'); g.addColorStop(0.5, 'rgba(255,235,200,' + fa + ')'); g.addColorStop(1, 'rgba(255,220,170,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - L, cy - 1, L * 2, 2);
+    g = ctx.createLinearGradient(0, cy - L, 0, cy + L); g.addColorStop(0, 'rgba(255,220,170,0)'); g.addColorStop(0.5, 'rgba(255,235,200,' + fa + ')'); g.addColorStop(1, 'rgba(255,220,170,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - 1, cy - L, 2, L * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = 'rgba(255,255,255,' + a + ')'; ctx.beginPath(); ctx.arc(cx, cy, r0 * (1 + 0.05 * pulse), 0, TAU); ctx.fill();
 }
 function drawProc(i, th, cy, rf, a, sp) {
   sp = sp == null ? i : sp;
-  const R = orbitR(i) * rf, x = cx + Math.cos(th) * R, y = cy + Math.sin(th) * R, s = spriteMeta[sp];
-  if (a < 1) ctx.globalAlpha *= a;
-  ctx.drawImage(sprites[sp], x - s / 2, y - s / 2, s, s);
-  if (a < 1) ctx.globalAlpha /= a;
+  const R = orbitR(i) * rf, x = cx + Math.cos(th) * R, y = cy + Math.sin(th) * R, prev = ctx.globalAlpha;
+  if (a < 1) ctx.globalAlpha = prev * a;
+  ctx.globalCompositeOperation = 'lighter';
+  if (G.settings.glow === 'high' && R > 6) {   // comet trail behind the process
+    const col = PCOL[sp], len = Math.min(0.9, baseW * 0.17 / R), N = 8;
+    ctx.lineWidth = Math.max(2, procR(sp) * 0.8);
+    for (let k = 0; k < N; k++) {
+      ctx.strokeStyle = rgba(col, 0.34 * (1 - k / N)); ctx.beginPath();
+      ctx.arc(cx, cy, R, th + k * len / N, th + (k + 1) * len / N + 0.012); ctx.stroke();
+    }
+  }
+  const gs = glowMeta[sp]; ctx.drawImage(glows[sp], x - gs / 2, y - gs / 2, gs, gs);
+  ctx.globalCompositeOperation = 'source-over';
+  const s = spriteMeta[sp]; ctx.drawImage(sprites[sp], x - s / 2, y - s / 2, s, s);
+  ctx.globalAlpha = prev;
 }
 // one system: nOpen rings, list of [i, theta]
 function drawSystem(o) {
+  maxRNow = o.maxR;
   ctx.save(); ctx.globalAlpha = o.alpha;
   ctx.translate(cx, o.cy); ctx.scale(o.scale, o.scale); ctx.translate(-cx, -o.cy);
   const glow = G.settings.glow === 'high';
@@ -808,12 +872,11 @@ function render(dt) {
   }
   const pulse = Math.sin(clockT * 2.1);
   if (mode.v === 'home' || mode.v === 'trans') {
-    const m = view.homeMix, cyH = H * 0.5;
-    const cy = lerp(gameCy(), cyH, m);
+    const m = view.homeMix, gg = gameGeom();
     for (const d of decor) d.th -= d.w * dt;
-    curN = 3;
-    drawSystem({ cy: cy, scale: lerp(1.5, 1, m), alpha: m, nOpen: 3, showNext: false, dim: 0.6, pulse: pulse,
-      procs: decor.map((d, i) => [i, d.th, i * 3 + 1]), pa: 0.8 });
+    curN = 6;
+    drawSystem({ cy: lerp(gg.cy, H * 0.47, m), maxR: lerp(gg.maxR, baseW * 0.40, m), scale: lerp(1.5, 1, m), alpha: m, nOpen: 6, showNext: false, dim: 0.55, pulse: pulse,
+      procs: decor.map((d, i) => [i, d.th, Math.min(9, Math.round(i * 1.7))]), pa: 0.95 });
   }
   if (mode.v === 'game' || mode.v === 'trans') {
     const ga = mode.v === 'trans' ? 1 - view.homeMix : 1;
@@ -825,7 +888,8 @@ function render(dt) {
     }
     curN = view.nVis;
     for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) procs.push([i, G.a0[i] - G.p[i] * TAU]);
-    drawSystem({ cy: gameCy(), scale: mode.v === 'trans' ? lerp(1, 0.7, view.homeMix) : 1, alpha: ga, nOpen: G.orbits, showNext: G.orbits < B.maxOrbits, dim: 1, pulse: pulse, procs: procs, rf: rf, pa: pa });
+    const gg2 = gameGeom();
+    drawSystem({ cy: gg2.cy, maxR: gg2.maxR, scale: mode.v === 'trans' ? lerp(1, 0.7, view.homeMix) : 1, alpha: ga, nOpen: G.orbits, showNext: G.orbits < B.maxOrbits, dim: 1, pulse: pulse, procs: procs, rf: rf, pa: pa });
     // floating text
     if (floaters.length) {
       ctx.font = '700 ' + Math.round(baseW * 0.034) + 'px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -927,6 +991,7 @@ function uiTick(force) {
   G.rank = rankFor(G.lifetime);
   setT($('#rank'), 'Rank ' + G.rank);
   setT($('#sysTxt'), G.orbits + '/' + B.maxOrbits); $('#sysFill').style.transform = 'scaleX(' + (G.orbits / B.maxOrbits) + ')';
+  $('#bReboot').classList.toggle('ready', canReboot());
   const orow = $('#orbRow'); orow.style.display = G.orbits >= B.maxOrbits ? 'none' : '';
   if (G.orbits < B.maxOrbits) {
     const oc = upgCost('orbit'), okO = G.shards >= oc;
@@ -1071,19 +1136,24 @@ function openBoosts() {
 }
 function openReboot() {
   openWin('Reboot', body => {
-    body.innerHTML = '<div class="kv"><span class="mut">Total Bytes this run</span><b class="a"></b></div>' +
+    body.innerHTML = '<div class="kv"><span class="mut fl2"></span><b class="f"></b></div>' +
+      '<div class="kv"><span class="mut">Total Bytes this run</span><b class="a"></b></div>' +
       '<div class="kv"><span class="mut">Base reward</span><b class="b" style="color:var(--o1)"></b></div>' +
       '<div class="kv"><span class="mut">Total multiplier</span><b class="c"></b></div>' +
       '<div class="kv"><span class="mut">Total reward</span><b class="d" style="color:var(--o1)"></b></div>' +
       '<div class="kv"><span class="mut">Next Shard at</span><b class="e"></b></div>' +
+      '<p class="msg warn w" style="font-size:.85em"></p>' +
       '<p class="msg mut" style="font-size:.85em">Reboot trades your Bytes for Kernel Shards, which buy permanent upgrades and new orbits.<br>Bytes and processes start over. Orbits and upgrades stay.</p>';
     const btn = el('button', 'big btn frame', 'Reboot'); body.appendChild(btn);
-    const a = body.querySelector('.a'), b = body.querySelector('.b'), c = body.querySelector('.c'), d = body.querySelector('.d'), e = body.querySelector('.e');
-    btn.addEventListener('click', () => { if (rebootTotal() >= 1 && !RB.active) { closeWin(); startReboot(); } });
+    const a = body.querySelector('.a'), b = body.querySelector('.b'), c = body.querySelector('.c'), d = body.querySelector('.d'), e = body.querySelector('.e'), f = body.querySelector('.f'), fl2 = body.querySelector('.fl2'), w = body.querySelector('.w');
+    btn.addEventListener('click', () => { if (canReboot() && !RB.active) { closeWin(); startReboot(); } });
     return () => {
       setT(a, fmtBytes(G.runBytes)); setT(b, fmtShort(rebootBase()) + ' shards'); setT(c, 'x' + B.reboot.mult.toFixed(1)); setT(d, fmtShort(rebootTotal()) + ' shards');
       setT(e, fmtBytes(B.reboot.divisor * Math.pow(rebootBase() + 1, 2)) + ' this run');
-      btn.disabled = rebootTotal() < 1;
+      const oi = G.orbits - 1, nm = PROCESSES[oi].name, need = B.reboot.outerCycles;
+      setT(fl2, nm + ' cycles (outer orbit)'); setT(f, Math.min(rebootCycles(), need) + ' / ' + need);
+      setT(w, G.lv[oi] <= 0 ? 'Install ' + nm + ' first. Reboot unlocks after its ' + need + ' cycles.' : !rebootUnlocked() ? 'Reboot unlocks once ' + nm + ' completes ' + need + ' cycles.' : rebootTotal() < 1 ? 'Earn a few more Bytes to get your first Shard.' : '');
+      btn.disabled = !canReboot();
     };
   });
 }
@@ -1303,6 +1373,9 @@ $('#bytesTxt').addEventListener('click', () => {
 (function boot() {
   Boot.localMain = lsGet(LS_MAIN); Boot.localBak = lsGet(LS_BAK);
   buildRows(); resize(); updateCloudLabel();
+  const rs = Boot.localMain ? parseSave(Boot.localMain) : null;
+  if (rs) $('#resume').textContent = 'Rank ' + rankFor(rs.lifetime) + '  \u00b7  ' + rs.stats.reboots + ' reboots  \u00b7  ' + fmtShort(rs.shards) + ' shards';
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
   Boot.cloud = cloudInit().then(updateCloudLabel);
   startLoop();
 })();
