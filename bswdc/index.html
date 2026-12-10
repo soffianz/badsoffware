@@ -45,22 +45,29 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 /* home */
 #home{position:absolute;inset:0;z-index:20;transition:opacity .5s ease,transform .5s ease}
 #home.out{opacity:0;transform:scale(1.15);pointer-events:none}
-#home::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,rgba(10,12,11,0) 38%,rgba(10,12,11,.7) 100%)}
-#home .logo{position:absolute;top:calc(8% + var(--sat));left:0;right:0;text-align:center}
-#home .bsw{font-size:4.8em;font-weight:700;line-height:1;letter-spacing:.14em;padding-left:.14em;
-  background:linear-gradient(180deg,#7dffcb 0%,#00E58F 45%,#00A86B 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 18px rgba(0,229,143,.5))}
-#home .dc{font-size:1.2em;font-weight:700;letter-spacing:.6em;padding-left:.6em;color:var(--tx);margin-top:.35em;text-shadow:0 0 12px rgba(0,229,143,.35)}
-#home .rule{width:7em;height:2px;margin:1.1em auto .9em;background:linear-gradient(90deg,transparent,#00E58F,transparent)}
-#home .sub{color:var(--mut);font-size:.82em;letter-spacing:.14em}
-#playBtn{position:absolute;left:50%;bottom:calc(14% + var(--sab));transform:translateX(-50%);min-width:240px;min-height:72px;font-size:1.5em;font-weight:700;
-  letter-spacing:.35em;padding-left:1em;color:var(--g1);border-color:var(--g2);animation:playPulse 2.6s ease-in-out infinite}
+#home::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(10,12,11,0) 35%,rgba(10,12,11,.75) 100%)}
+#home .brand{position:absolute;top:calc(4.5% + var(--sat));left:0;right:0;text-align:center;color:var(--mut);font-size:.72em;letter-spacing:.5em;padding-left:.5em}
+#home .brand i{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--g1);margin-right:1em;box-shadow:0 0 8px var(--g1);animation:blink 1.8s ease-in-out infinite;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+#home .logo{position:absolute;top:60%;left:0;right:0;text-align:center}
+#home .bsw{font-size:4.4em;font-weight:700;line-height:1;letter-spacing:.16em;padding-left:.16em;
+  background:linear-gradient(180deg,#9dffd8 0%,#00E58F 50%,#00A86B 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(0,229,143,.45))}
+#home .dc{font-size:1.05em;font-weight:700;letter-spacing:.7em;padding-left:.7em;color:var(--tx);margin-top:.5em}
+#home .stat{margin-top:1.3em;color:var(--mut);font-size:.8em;letter-spacing:.12em;height:1.3em}
+#home .stat span{animation:fadein .6s ease}
+#home .stat::after{content:"_";color:var(--g1);animation:blink 1s steps(1) infinite;margin-left:.15em}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#playBtn{position:absolute;left:50%;bottom:calc(8% + var(--sab));transform:translateX(-50%);min-width:220px;min-height:64px;font-size:1.3em;font-weight:700;
+  letter-spacing:.4em;padding-left:1em;color:var(--g1);border-color:var(--g2);
+  background:linear-gradient(105deg,transparent 35%,rgba(0,229,143,.18) 50%,transparent 65%) no-repeat,var(--panel);background-size:260% 100%,auto;
+  animation:shine 3.6s ease-in-out infinite}
 #playBtn::before,#playBtn::after{width:1.1em;height:1.1em}
 #playBtn:active{transform:translateX(-50%) translateY(2px) scale(.97)}
-@keyframes playPulse{0%,100%{box-shadow:0 0 0 rgba(0,229,143,0)}50%{box-shadow:0 0 26px rgba(0,229,143,.32)}}
-#resume{position:absolute;left:0;right:0;bottom:calc(8.5% + var(--sab));text-align:center;color:var(--mut);font-size:.78em;letter-spacing:.06em}
-#ver{position:absolute;right:calc(.8em + var(--sar));bottom:calc(.6em + var(--sab));color:var(--mut);font-size:.8em}
-#cloud{position:absolute;left:calc(.8em + var(--sal));bottom:calc(.6em + var(--sab));color:#4b5651;font-size:.7em}
+@keyframes shine{0%{background-position:130% 0,0 0}60%,100%{background-position:-60% 0,0 0}}
+#resume{position:absolute;left:0;right:0;bottom:calc(4% + var(--sab));text-align:center;color:#56635d;font-size:.7em;letter-spacing:.08em}
+#ver{position:absolute;right:calc(.8em + var(--sar));top:calc(.6em + var(--sat));color:#3d4944;font-size:.7em}
+#cloud{position:absolute;left:calc(.8em + var(--sal));top:calc(.6em + var(--sat));color:#3d4944;font-size:.65em}
 
 /* game ui */
 #ui{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .5s ease;z-index:10}
@@ -169,11 +176,11 @@ textarea{width:100%;height:9em;background:#080b0a;color:var(--g1);border:1px sol
   <canvas id="cv"></canvas>
 
   <div id="home">
+    <div class="brand"><i></i>BADSOFFWARE</div>
     <div class="logo">
       <div class="bsw">BSW</div>
       <div class="dc">DATA CYCLE</div>
-      <div class="rule"></div>
-      <div class="sub">badsoffware // idle system</div>
+      <div class="stat"><span id="statTxt">idle system online</span></div>
     </div>
     <button id="playBtn" class="btn frame">Play</button>
     <div id="resume"></div>
@@ -724,7 +731,7 @@ const stars = Array.from({ length: 38 }, () => ({ x: Math.random(), y: Math.rand
 const view = { collapse: 0, collapseTarget: 0, homeMix: 1, flash: 0, nVis: 2 };
 const mode = { v: 'home' };   // home | trans | game
 let transT = 0;
-const decor = Array.from({ length: 6 }, (_, i) => ({ th: Math.random() * TAU, w: 0.7 / Math.pow(i + 1, 0.8) }));
+const decor = Array.from({ length: 5 }, (_, i) => ({ th: Math.random() * TAU, w: 0.62 / Math.pow(i + 1, 0.75) }));
 
 let curN = 4;   // number of visible rings (open + the dashed next one); radii stretch to fill the play area
 let maxRNow = 140;
@@ -875,11 +882,18 @@ function render(dt) {
   }
   const pulse = Math.sin(clockT * 2.1);
   if (mode.v === 'home' || mode.v === 'trans') {
-    const m = view.homeMix, gg = gameGeom();
+    const m = view.homeMix, gg = gameGeom(), hcy = lerp(gg.cy, H * 0.35, m), hR = lerp(gg.maxR, baseW * 0.44, m);
     for (const d of decor) d.th -= d.w * dt;
-    curN = 6;
-    drawSystem({ cy: lerp(gg.cy, H * 0.47, m), maxR: lerp(gg.maxR, baseW * 0.40, m), scale: lerp(1.5, 1, m), alpha: m, nOpen: 6, showNext: false, dim: 0.55, pulse: pulse,
-      procs: decor.map((d, i) => [i, d.th, Math.min(9, Math.round(i * 1.7))]), pa: 0.95, cmap: i => Math.min(9, Math.round(i * 1.7)) });
+    ctx.save(); ctx.lineWidth = 1.5;
+    for (let k = 0; k < 3; k++) {   // soft ripples leaving the core, one per beat
+      const ph = ((clockT / 3.6) + k / 3) % 1;
+      ctx.strokeStyle = 'rgba(255,225,180,' + (0.22 * (1 - ph) * (1 - ph) * m) + ')';
+      ctx.beginPath(); ctx.arc(cx, hcy, ph * hR * 1.15 * lerp(1.5, 1, m), 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+    curN = 5;
+    drawSystem({ cy: hcy, maxR: hR, scale: lerp(1.5, 1, m), alpha: m, nOpen: 5, showNext: false, dim: 0.5, pulse: pulse,
+      procs: decor.map((d, i) => [i, d.th, Math.min(9, i * 2)]), pa: 1, cmap: i => Math.min(9, i * 2) });
   }
   if (mode.v === 'game' || mode.v === 'trans') {
     const ga = mode.v === 'trans' ? 1 - view.homeMix : 1;
@@ -1382,6 +1396,8 @@ $('#bytesTxt').addEventListener('click', () => {
   const rs = Boot.localMain ? parseSave(Boot.localMain) : null;
   if (rs) $('#resume').textContent = 'Rank ' + rankFor(rs.lifetime) + '  \u00b7  ' + rs.stats.reboots + ' reboots  \u00b7  ' + fmtShort(rs.shards) + ' shards';
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+  const msgs = ['idle system online', '1 core  //  10 orbits', 'every cycle pays', 'watch it run'];
+  let mi = 0; setInterval(() => { if (mode.v !== 'home') return; mi = (mi + 1) % msgs.length; const t = $('#statTxt'), n = t.cloneNode(); n.textContent = msgs[mi]; t.replaceWith(n); }, 2600);
   Boot.cloud = cloudInit().then(updateCloudLabel);
   startLoop();
 })();
