@@ -14,7 +14,7 @@ config/name="BSW: Data Cycle"
 config/description="Idle game. A CPU core, ten orbits, processes that pay out Bytes."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icons/icon_512.png"
 
 [autoload]
 
