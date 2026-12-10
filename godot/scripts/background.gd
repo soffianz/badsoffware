@@ -14,7 +14,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 11
-	for i in range(44):
+	for i in range(110):
 		# x, y, phase, size, colour, speed, cycle index
 		stars.append([rng.randf(), rng.randf(), rng.randf() * TAU, 2.0 + rng.randf() * 1.5, rng.randi() % COLS.size(), 0.25 + rng.randf() * 0.6, -1])
 

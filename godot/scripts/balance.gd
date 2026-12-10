@@ -9,13 +9,13 @@ const CYCLE_BASE: float = 2.0        # T(n) = CYCLE_BASE * CYCLE_GROWTH^(n-1) se
 const CYCLE_GROWTH: float = 1.55
 const PAY_BASE: float = 1.0          # P(n) = PAY_BASE * PAY_GROWTH^(n-1) Bytes
 const PAY_GROWTH: float = 5.5
-const LEVEL_GROWTH: float = 1.13     # level cost = unlock cost * LEVEL_GROWTH^level
+const LEVEL_GROWTH: float = 1.12     # level cost = unlock cost * LEVEL_GROWTH^level
 const MILESTONE_EVERY: int = 25      # every N levels doubles payout
 const PIPS_PER_TIER: int = 5
 
 # Upgrades (Kernel Shards)
 const UPG_ORBIT_BASE: float = 5.0
-const UPG_ORBIT_GROWTH: float = 2.4
+const UPG_ORBIT_GROWTH: float = 2.2
 const UPG_CLOCK_BASE: float = 3.0
 const UPG_CLOCK_GROWTH: float = 1.6
 const UPG_CLOCK_PER_LEVEL: float = 0.10
