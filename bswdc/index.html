@@ -262,6 +262,7 @@ const BALANCE = {
     defrag: { dur: 0,  cd: 1200, mult: 10 }
   },
   rank: { base: 10, step: 2.5 },                           // rank 100 -> 1 as lifetime Bytes grow
+  sync: { masterCap: 48, minLap: 1.0 },   // outer orbit lap never slower than masterCap s, inner laps never faster than minLap s (income is unchanged)
   orbitInner: 0.10, orbitOuter: 0.36, orbitFit: 0.82,   // orbitFit < 1 pulls all rings in tighter                      // radius as fraction of width
   autosaveSec: 30,
   floatMergeSec: 0.5,
@@ -396,8 +397,8 @@ function outerIdx() { let k = 0; for (let i = 0; i < G.orbits; i++) if (G.lv[i] 
 function lay() {
   const N = outerIdx() + 1;
   if (_lay && _lay.N === N) return _lay;
-  const M0 = cycleTime(N - 1), n = new Array(B.maxOrbits).fill(1);
-  for (let j = N - 2; j >= 0; j--) n[j] = Math.max(n[j + 1] + 1, Math.round(M0 / cycleTime(j)));
+  const S = B.sync, Tn = cycleTime(N - 1), M0 = Math.min(Tn, S.masterCap), f = M0 / Tn, n = new Array(B.maxOrbits).fill(1);
+  for (let j = N - 2; j >= 0; j--) n[j] = Math.max(n[j + 1] + 1, Math.round(M0 / Math.max(S.minLap, cycleTime(j) * f)));
   _lay = { N: N, M0: M0, n: n };
   return _lay;
 }
