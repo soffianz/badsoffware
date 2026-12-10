@@ -255,7 +255,7 @@ const BALANCE = {
     defrag: { dur: 0,  cd: 1200, mult: 10 }
   },
   rank: { base: 10, step: 2.5 },                           // rank 100 -> 1 as lifetime Bytes grow
-  orbitInner: 0.08, orbitOuter: 0.36,                      // radius as fraction of width
+  orbitInner: 0.10, orbitOuter: 0.36, orbitFit: 0.82,   // orbitFit < 1 pulls all rings in tighter                      // radius as fraction of width
   autosaveSec: 30,
   floatMergeSec: 0.5,
   maxFloaters: 48,
@@ -729,14 +729,14 @@ const decor = Array.from({ length: 6 }, (_, i) => ({ th: Math.random() * TAU, w:
 let curN = 4;   // number of visible rings (open + the dashed next one); radii stretch to fill the play area
 let maxRNow = 140;
 const LY = { top: 100, panelTop: 480, barTop: 780 };
-function orbitR(i) { const inner = Math.min(baseW * B.orbitInner, maxRNow * 0.25); return inner + (maxRNow - inner) * i / (Math.max(curN, 2) - 1); }
+function orbitR(i) { const inner = Math.min(baseW * B.orbitInner, maxRNow * 0.3); return inner + (maxRNow - inner) * i / (Math.max(curN, 2) - 1); }
 function measureLayout() {
   const hud = $('#hud'), pn = $('#panel'), bt = $('#bottom');
   LY.top = hud.offsetTop + hud.offsetHeight + 8; LY.panelTop = pn.offsetTop; LY.barTop = bt.offsetTop;
 }
 function gameGeom() {
   const e = ease(view.collapse), bot = lerp(LY.panelTop, LY.barTop, e) - 8;
-  return { cy: (LY.top + bot) / 2, maxR: Math.max(40, Math.min(baseW * B.orbitOuter, (bot - LY.top) / 2 - 4)) };
+  return { cy: (LY.top + bot) / 2, maxR: Math.max(40, Math.min(baseW * B.orbitOuter, (bot - LY.top) / 2 - 4) * B.orbitFit) };
 }
 function procR(i) { return baseW * (0.010 + 0.0017 * (i + 1)); }
 function gameCy() { return gameGeom().cy; }
