@@ -25,8 +25,6 @@ var sv: SystemView
 var shards_l: Label
 var bytes_l: Label
 var inc_l: Label
-var rank_l: Label
-var mini: MiniView
 var rows: Array = []
 var rows_box: VBoxContainer
 var panel_box: PanelContainer
@@ -218,8 +216,6 @@ func _build_game() -> void:
 	left.add_child(bytes_l)
 	inc_l = UIKit.label("", 22, Palette.MUTED)
 	left.add_child(inc_l)
-	mini = MiniView.new()
-	hud.add_child(mini)
 	var right: VBoxContainer = VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
 	hud.add_child(right)
@@ -234,8 +230,6 @@ func _build_game() -> void:
 		Sfx.play("ui")
 		host.show_settings())
 	right.add_child(se)
-	rank_l = UIKit.label("", 22, Palette.MUTED)
-	root.add_child(rank_l)
 	# system view
 	sv = SystemView.new()
 	sv.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -323,14 +317,7 @@ func _refresh_all() -> void:
 	shards_l.text = "%s SHARDS" % Fmt.short(float(Game.s.shards))
 	bytes_l.text = Fmt.bytes(float(Game.s.bytes))
 	var inc: String = "+%s / s" % Fmt.bytes(Game.income_per_sec(false))
-	if Game.boost_active("burst"):
-		inc += "   BURST"
-	if Game.boost_active("write"):
-		inc += "   x2"
-	if Game.overclock_active():
-		inc += "   OC"
 	inc_l.text = inc
-	rank_l.text = "YOUR SYSTEM   ·   RANK %d" % Game.rank_for(float(Game.s.lifetime))
 	if n >= Balance.MAX_ORBITS:
 		orbit_btn.visible = false
 	else:
