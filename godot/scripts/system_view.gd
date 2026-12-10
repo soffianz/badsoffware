@@ -1,0 +1,179 @@
+class_name SystemView
+extends Control
+## The orbit scene: rings, orbiting processes, glowing core, floating payouts.
+## decor = true draws a self-running show system for the home screen (no game state).
+
+var decor: bool = false
+var rf: float = 1.0          # radius factor, used by the reboot animation
+var flicker: float = 0.0     # 0..1 reboot flicker
+var flash: float = 0.0       # white flash on reboot
+var t: float = 0.0
+var pulse: Array = []        # per orbit pulse after a cycle
+var floaters: Array = []     # {text, pos(Vector2), age, col, orbit}
+var glow_tex: GradientTexture2D = null
+var glow_layer: Layer = null
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+	for i in range(Balance.MAX_ORBITS):
+		pulse.append(0.0)
+	var g: Gradient = Gradient.new()
+	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	glow_tex = GradientTexture2D.new()
+	glow_tex.gradient = g
+	glow_tex.fill = GradientTexture2D.FILL_RADIAL
+	glow_tex.fill_from = Vector2(0.5, 0.5)
+	glow_tex.fill_to = Vector2(1.0, 0.5)
+	glow_tex.width = 128
+	glow_tex.height = 128
+	glow_layer = Layer.new()
+	glow_layer.view = self
+	glow_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(glow_layer)
+
+
+func _ready() -> void:
+	if not decor:
+		Game.cycle_fired.connect(_on_cycle)
+
+
+func _on_cycle(i: int, amt: float) -> void:
+	pulse[i] = 1.0
+	Sfx.play("tick")
+	if not bool(Game.s.settings.floaty):
+		return
+	var pos: Vector2 = _body_pos(i)
+	for f in floaters:
+		if int(f.orbit) == i and float(f.age) < Balance.FLOAT_MERGE_SEC:
+			f["amt"] = float(f.amt) + amt
+			f["text"] = "+" + Fmt.short(float(f.amt))
+			return
+	if floaters.size() >= Balance.MAX_FLOATERS:
+		floaters.pop_front()
+	floaters.append({"text": "+" + Fmt.short(amt), "amt": amt, "pos": pos, "age": 0.0, "orbit": i})
+
+
+func _process(delta: float) -> void:
+	t += delta
+	for i in range(pulse.size()):
+		pulse[i] = maxf(0.0, float(pulse[i]) - delta * 3.0)
+	for f in floaters:
+		f["age"] = float(f.age) + delta
+	floaters = floaters.filter(func(f: Dictionary) -> bool: return float(f.age) < 1.1)
+	flash = maxf(0.0, flash - delta * 1.8)
+	queue_redraw()
+	glow_layer.queue_redraw()
+
+
+# --- geometry
+func _centre() -> Vector2:
+	return size * 0.5
+
+
+func _count() -> int:
+	return 5 if decor else int(Game.s.orbits)
+
+
+func ring_radius(i: int) -> float:
+	var half: float = minf(size.x, size.y) * 0.5 * Balance.ORBIT_FIT
+	var n: int = _count()
+	var u: float = 1.0 if n <= 1 else float(i) / float(n - 1)
+	return half * (0.26 + 0.74 * u) * rf
+
+
+func _phase(i: int) -> float:
+	if decor:
+		return fposmod(t / (5.0 + float(i) * 2.2) + float(i) * 0.19, 1.0)
+	return float(Game.s.p[i])
+
+
+func _installed(i: int) -> bool:
+	return decor or int(Game.s.lv[i]) > 0
+
+
+func _body_pos(i: int) -> Vector2:
+	var th: float = -PI * 0.5 - _phase(i) * TAU
+	return _centre() + Vector2(cos(th), sin(th)) * ring_radius(i)
+
+
+func _col(i: int) -> Color:
+	return Palette.PROCS[i]
+
+
+# --- drawing
+func _draw() -> void:
+	var c: Vector2 = _centre()
+	var n: int = _count()
+	var next_i: int = -1
+	if not decor:
+		next_i = -1
+	for i in range(n):
+		var r: float = ring_radius(i)
+		var col: Color = _col(i)
+		if _installed(i):
+			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.28 + 0.4 * float(pulse[i])), 2.0, true)
+			# trail behind the body (the body travels counter-clockwise)
+			var th: float = -PI * 0.5 - _phase(i) * TAU
+			var steps: int = 14
+			for k in range(steps):
+				var a0: float = th + float(k) * 0.035
+				var a1: float = th + float(k + 1) * 0.035
+				var al: float = 0.5 * (1.0 - float(k) / float(steps))
+				draw_arc(c, r, a0, a1 + 0.002, 3, Color(col, al), 4.0, true)
+		else:
+			_dashed_ring(c, r, Color(col, 0.18))
+	# bodies
+	for i in range(n):
+		if not _installed(i):
+			continue
+		var pos: Vector2 = _body_pos(i)
+		var rad: float = (9.0 + 3.0 * float(pulse[i])) * (1.0 if n > 6 else 1.25)
+		draw_circle(pos, rad, _col(i))
+		draw_circle(pos, rad * 0.45, Color(1, 1, 1, 0.9))
+	# core
+	var core_r: float = 30.0 * rf
+	draw_circle(c, core_r, Color(0.04, 0.09, 0.07))
+	draw_circle(c, core_r * 0.8, Palette.GREEN1)
+	draw_circle(c, core_r * 0.4, Color(0.9, 1.0, 0.95))
+	# floaters
+	for f in floaters:
+		var age: float = float(f.age)
+		var p: Vector2 = Vector2(f.pos) + Vector2(0, -age * 46.0)
+		var a: float = clampf(1.0 - age / 1.1, 0.0, 1.0)
+		var col2: Color = _col(int(f.orbit))
+		draw_string(UIKit.bold_font(), p + Vector2(-40, 0), String(f.text), HORIZONTAL_ALIGNMENT_CENTER, 80.0, 26, Color(col2.lerp(Color.WHITE, 0.4), a))
+	if flicker > 0.0 and fmod(t * 24.0, 2.0) < 1.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.08 * flicker))
+	if flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, flash * 0.8))
+
+
+func _dashed_ring(c: Vector2, r: float, col: Color) -> void:
+	var segs: int = 48
+	for k in range(segs):
+		if k % 2 == 0:
+			var a0: float = TAU * float(k) / float(segs)
+			var a1: float = TAU * float(k + 1) / float(segs)
+			draw_arc(c, r, a0, a1, 4, col, 1.5, true)
+
+
+func paint_glow(layer: Control) -> void:
+	var c: Vector2 = _centre()
+	var hi: bool = decor or String(Game.s.settings.glow) == "high"
+	var k: float = 1.0 if hi else 0.5
+	var breathe: float = 0.85 + 0.15 * sin(t * 2.0)
+	_glow(layer, c, 150.0 * rf, Color(0.0, 0.9, 0.55, 0.55 * k * breathe))
+	_glow(layer, c, 70.0 * rf, Color(0.6, 1.0, 0.85, 0.7 * k))
+	for i in range(_count()):
+		if not _installed(i):
+			continue
+		var pos: Vector2 = _body_pos(i)
+		var col: Color = _col(i)
+		_glow(layer, pos, (34.0 + 22.0 * float(pulse[i])) * k + 10.0, Color(col, 0.75))
+
+
+func _glow(layer: Control, pos: Vector2, r: float, col: Color) -> void:
+	layer.draw_texture_rect(glow_tex, Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, col)
