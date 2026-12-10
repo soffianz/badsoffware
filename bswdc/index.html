@@ -108,7 +108,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .row .buy small{font-size:.72em;color:var(--mut);font-weight:400}
 .row .buy.no{border-color:#5a2630;color:var(--bad)}
 #orbRow{position:sticky;bottom:0;flex:none;min-height:3.3em;margin-top:auto;color:var(--o1);font-weight:700;font-size:.9em;
-  display:flex;align-items:center;justify-content:center;text-align:center;border-color:#57391d;--br:var(--o1);width:100%}
+  display:flex;flex-direction:column;gap:.15em;align-items:center;justify-content:center;text-align:center;border-color:#57391d;--br:var(--o1);width:100%}
+#orbRow small{font-size:.75em;font-weight:400;color:var(--mut)}
 #bottom{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;
   padding:.5em .8em calc(.5em + var(--sab));height:calc(4.7em + var(--sab))}
 #bottom .btn{width:60px;height:60px}
@@ -912,8 +913,12 @@ function buildRows() {
     r.buy.addEventListener('click', () => { if (buyProcess(i)) { Snd.click(); vib(12); saveGame('buy'); uiTick(true); } });
     rows.appendChild(root); rowRefs[i] = r;
   }
-  const orb = el('button', 'btn frame', 'Open a new orbit to unlock'); orb.id = 'orbRow';
-  orb.addEventListener('click', () => { Snd.click(); openUpgrades(); });
+  const orb = el('button', 'btn frame', '<span class="oa"></span><small class="ob"></small>'); orb.id = 'orbRow';
+  orb.addEventListener('click', () => {
+    if (RB.active) return;
+    if (G.orbits < B.maxOrbits && G.shards >= upgCost('orbit')) { buyUpgrade('orbit'); Snd.chime(); vib(14); saveGame('upgrade'); uiTick(true); }
+    else { Snd.click(); openReboot(); }
+  });
   rows.appendChild(orb);
 }
 function uiTick(force) {
@@ -922,7 +927,13 @@ function uiTick(force) {
   G.rank = rankFor(G.lifetime);
   setT($('#rank'), 'Rank ' + G.rank);
   setT($('#sysTxt'), G.orbits + '/' + B.maxOrbits); $('#sysFill').style.transform = 'scaleX(' + (G.orbits / B.maxOrbits) + ')';
-  $('#orbRow').style.display = G.orbits >= B.maxOrbits ? 'none' : '';
+  const orow = $('#orbRow'); orow.style.display = G.orbits >= B.maxOrbits ? 'none' : '';
+  if (G.orbits < B.maxOrbits) {
+    const oc = upgCost('orbit'), okO = G.shards >= oc;
+    setT(orow.querySelector('.oa'), 'Open orbit ' + (G.orbits + 1) + ':  ' + fmtShort(oc) + ' Shards');
+    setT(orow.querySelector('.ob'), okO ? 'Tap to open' : 'You have ' + fmtShort(G.shards) + '. Reboot to earn Shards');
+    orow.style.color = okO ? 'var(--o1)' : 'var(--bad)';
+  }
   for (let i = 0; i < B.maxOrbits; i++) {
     const r = rowRefs[i], open = i < G.orbits;
     if (r.root.style.display !== (open ? '' : 'none')) r.root.style.display = open ? '' : 'none';
@@ -992,7 +1003,7 @@ function shardLine() { return '<p class="sub2" style="display:flex;align-items:c
 
 function openUpgrades() {
   openWin('Upgrades', body => {
-    body.innerHTML = shardLine();
+    body.innerHTML = shardLine() + '<p class="sub2">Earn Kernel Shards by Rebooting (power button, bottom right). These upgrades are permanent.</p>';
     const sh = body.querySelector('.sh'), rows = {};
     for (const k of ['orbit', 'clock', 'thru', 'cache']) {
       const r = itemRow(UPG[k].name, UPG[k].desc); rows[k] = r; body.appendChild(r.root);
@@ -1014,7 +1025,7 @@ function openUpgrades() {
 }
 function openShop() {
   openWin('Shop', body => {
-    body.innerHTML = shardLine() + '<p class="sub2">Free in-game shop. Shards only.</p>';
+    body.innerHTML = shardLine() + '<p class="sub2">Spend Kernel Shards here. Earn them by Rebooting (power button).</p>';
     const sh = body.querySelector('.sh'), defs = [
       ['overclock', 'Overclock 15m', 'x2 all payouts for 15 minutes.'],
       ['timeskip', 'Time Skip 1h', 'Instantly pay out 1 hour of current income.'],
@@ -1064,12 +1075,14 @@ function openReboot() {
       '<div class="kv"><span class="mut">Base reward</span><b class="b" style="color:var(--o1)"></b></div>' +
       '<div class="kv"><span class="mut">Total multiplier</span><b class="c"></b></div>' +
       '<div class="kv"><span class="mut">Total reward</span><b class="d" style="color:var(--o1)"></b></div>' +
-      '<p class="msg mut" style="font-size:.85em">Bytes and processes start over.<br>Your orbits and upgrades stay.</p>';
+      '<div class="kv"><span class="mut">Next Shard at</span><b class="e"></b></div>' +
+      '<p class="msg mut" style="font-size:.85em">Reboot trades your Bytes for Kernel Shards, which buy permanent upgrades and new orbits.<br>Bytes and processes start over. Orbits and upgrades stay.</p>';
     const btn = el('button', 'big btn frame', 'Reboot'); body.appendChild(btn);
-    const a = body.querySelector('.a'), b = body.querySelector('.b'), c = body.querySelector('.c'), d = body.querySelector('.d');
+    const a = body.querySelector('.a'), b = body.querySelector('.b'), c = body.querySelector('.c'), d = body.querySelector('.d'), e = body.querySelector('.e');
     btn.addEventListener('click', () => { if (rebootTotal() >= 1 && !RB.active) { closeWin(); startReboot(); } });
     return () => {
       setT(a, fmtBytes(G.runBytes)); setT(b, fmtShort(rebootBase()) + ' shards'); setT(c, 'x' + B.reboot.mult.toFixed(1)); setT(d, fmtShort(rebootTotal()) + ' shards');
+      setT(e, fmtBytes(B.reboot.divisor * Math.pow(rebootBase() + 1, 2)) + ' this run');
       btn.disabled = rebootTotal() < 1;
     };
   });
