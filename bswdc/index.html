@@ -301,6 +301,7 @@ const LS_MAIN = 'bswdc_save', LS_BAK = 'bswdc_backup';
    ===================================================================== */
 const B = BALANCE;
 const TAU = Math.PI * 2;
+const TOP = -Math.PI / 2;   // cycle starts and completes at 12 o'clock; progress bar = fraction of the orbit travelled (counter-clockwise)
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
@@ -823,6 +824,7 @@ function ring(cy, R, dashed, a, glow, col) {
   if (glow && !dashed) { ctx.strokeStyle = rgba(col, 0.09 * a); ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); }
   ctx.strokeStyle = dashed ? rgba(col, 0.38 * a) : rgba(col, 0.6 * a);
   ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  if (!dashed) { ctx.strokeStyle = rgba(col, 0.95 * a); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - R - 5); ctx.lineTo(cx, cy - R + 5); ctx.stroke(); }   // start/finish notch at the top
 }
 function drawCore(cy, a, pulse) {
   const r0 = baseW * 0.034, hi = G.settings.glow === 'high';
@@ -904,7 +906,7 @@ function render(dt) {
       else { rf = 1; pa = clamp((RB.t - 0.6) / 0.8, 0, 1); }
     }
     curN = view.nVis;
-    for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) procs.push([i, G.a0[i] - G.p[i] * TAU]);
+    for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) procs.push([i, TOP - G.p[i] * TAU]);
     const gg2 = gameGeom();
     drawSystem({ cy: gg2.cy, maxR: gg2.maxR, scale: mode.v === 'trans' ? lerp(1, 0.7, view.homeMix) : 1, alpha: ga, nOpen: G.orbits, showNext: G.orbits < B.maxOrbits, dim: 1, pulse: pulse, procs: procs, rf: rf, pa: pa });
     // floating text
@@ -940,7 +942,7 @@ function drawMini() {
   }
   mctx.setLineDash([]);
   for (let i = 0; i < G.orbits; i++) if (G.lv[i] > 0) {
-    const R = 5 + (rMax - 5) * (i + 1) / B.maxOrbits, th = G.a0[i] - G.p[i] * TAU;
+    const R = 5 + (rMax - 5) * (i + 1) / B.maxOrbits, th = TOP - G.p[i] * TAU;
     mctx.fillStyle = cssHex(PCOL[i]); mctx.beginPath(); mctx.arc(c + Math.cos(th) * R, c + Math.sin(th) * R, 2.2, 0, TAU); mctx.fill();
   }
   const g = mctx.createRadialGradient(c, c, 0, c, c, 6); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,193,94,0)');
