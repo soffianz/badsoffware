@@ -1,0 +1,6 @@
+.godot/
+*.apk
+*.aab
+*.keystore
+android/
+export_presets.cfg
