@@ -21,7 +21,7 @@ func set_level(lv: int, c: Color) -> void:
 func _draw() -> void:
 	var n: int = Balance.PIPS_PER_TIER
 	var gap: float = 6.0
-	var w: float = minf((size.x - gap * float(n - 1)) / float(n), 16.0)
+	var w: float = minf((size.x - gap * float(n - 1)) / float(n), 18.0)
 	var x0: float = size.x - (w * float(n) + gap * float(n - 1))
 	for i in range(n):
 		var r: Rect2 = Rect2(x0 + float(i) * (w + gap), (size.y - w) * 0.5, w, w)

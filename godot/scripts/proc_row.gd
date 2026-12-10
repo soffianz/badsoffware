@@ -18,7 +18,7 @@ var last_state: int = -2
 func setup(i: int) -> void:
 	idx = i
 	var col: Color = Palette.PROCS[i]
-	custom_minimum_size = Vector2(0, 52)
+	custom_minimum_size = Vector2(0, 62)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0)
 	sb.border_color = Color(1, 1, 1, 0.07)
@@ -32,21 +32,21 @@ func setup(i: int) -> void:
 	add_child(hb)
 	dot = IconView.make("dot", col, 26.0)
 	hb.add_child(dot)
-	num_l = UIKit.label("%02d" % (i + 1), 22, Palette.TEXT)
+	num_l = UIKit.label("%02d" % (i + 1), 24, Palette.TEXT)
 	num_l.custom_minimum_size = Vector2(34, 0)
 	hb.add_child(num_l)
-	name_l = UIKit.label(Processes.NAMES[i], 24, Palette.TEXT)
+	name_l = UIKit.label(Processes.NAMES[i], 26, Palette.TEXT)
 	name_l.custom_minimum_size = Vector2(96, 0)
 	hb.add_child(name_l)
 	bar = BarView.new()
 	bar.color = col
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.custom_minimum_size = Vector2(60, 20)
+	bar.custom_minimum_size = Vector2(60, 28)
 	hb.add_child(bar)
-	lvl_l = UIKit.label("", 20, Palette.TEXT)
-	lvl_l.custom_minimum_size = Vector2(72, 0)
+	lvl_l = UIKit.label("", 23, Palette.TEXT)
+	lvl_l.custom_minimum_size = Vector2(80, 0)
 	hb.add_child(lvl_l)
-	mult_l = UIKit.label("", 20, Palette.ORANGE1)
+	mult_l = UIKit.label("", 23, Palette.ORANGE1)
 	mult_l.custom_minimum_size = Vector2(44, 0)
 	hb.add_child(mult_l)
 	pips = PipsView.new()
@@ -88,6 +88,7 @@ func refresh() -> void:
 			mult_l.text = "x–"
 			pips.set_level(0, col)
 		name_l.text = Processes.NAMES[idx] if live else "–"
+	visible = idx < n
 	if state < 0:
 		return
 	var cost: float = Game.cost_for(idx, 1)

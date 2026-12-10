@@ -34,6 +34,9 @@ var next_bar: BarView
 var rows: Array = []
 var rows_box: VBoxContainer
 var panel_box: VBoxContainer
+var panel_wrap: Control
+var panel_open: bool = true
+var panel_tween: Tween = null
 var orbit_btn: Button
 var collapse_btn: NavItem
 var reboot_btn: NavItem
@@ -275,14 +278,19 @@ func _build_game() -> void:
 	sv.custom_minimum_size = Vector2(0, 360)
 	content.add_child(sv)
 	# orbit rows + new orbit notice
+	panel_wrap = Control.new()
+	panel_wrap.clip_contents = true
+	panel_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(panel_wrap)
 	panel_box = VBoxContainer.new()
 	panel_box.add_theme_constant_override("separation", 10)
-	content.add_child(panel_box)
+	panel_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	panel_wrap.add_child(panel_box)
 	rows_box = VBoxContainer.new()
 	rows_box.add_theme_constant_override("separation", 0)
 	panel_box.add_child(rows_box)
 	rows.resize(Balance.MAX_ORBITS)
-	for i in range(Balance.MAX_ORBITS):
+	for i in range(Balance.MAX_ORBITS - 1, -1, -1):
 		var row: ProcRow = ProcRow.new()
 		row.setup(i)
 		rows_box.add_child(row)
@@ -366,10 +374,24 @@ func _bar_btn(parent: Control, kind: String, text: String, col: Color, cb: Calla
 
 
 func _on_collapse() -> void:
-	panel_box.visible = not panel_box.visible
-	collapse_btn.set_label("COLLAPSE" if panel_box.visible else "EXPAND", Palette.PROCS[0])
-	collapse_btn.glyph.kind = "chev" if panel_box.visible else "chev_up"
+	panel_open = not panel_open
+	collapse_btn.set_label("COLLAPSE" if panel_open else "EXPAND", Palette.PROCS[0])
+	collapse_btn.glyph.kind = "chev" if panel_open else "chev_up"
 	collapse_btn.glyph.queue_redraw()
+	if panel_tween != null:
+		panel_tween.kill()
+	panel_box.visible = true
+	var full: float = panel_box.get_combined_minimum_size().y
+	panel_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if panel_open:
+		panel_tween.tween_property(panel_wrap, "custom_minimum_size:y", full, 0.38)
+		panel_tween.tween_property(panel_box, "modulate:a", 1.0, 0.3)
+	else:
+		panel_tween.tween_property(panel_wrap, "custom_minimum_size:y", 0.0, 0.38)
+		panel_tween.tween_property(panel_box, "modulate:a", 0.0, 0.25)
+		panel_tween.chain().tween_callback(func() -> void:
+			if not panel_open:
+				panel_box.visible = false)
 
 
 func _on_orbit_btn() -> void:
@@ -398,6 +420,8 @@ func _refresh_all() -> void:
 	for i in range(Balance.MAX_ORBITS):
 		var row: ProcRow = rows[i]
 		row.refresh()
+	if panel_open and (panel_tween == null or not panel_tween.is_running()):
+		panel_wrap.custom_minimum_size.y = panel_box.get_combined_minimum_size().y
 	shards_l.text = "%s SHARDS" % Fmt.short(float(Game.s.shards))
 	bytes_l.text = Fmt.bytes(float(Game.s.bytes))
 	inc_l.text = "+%s / s" % Fmt.bytes(Game.income_per_sec(false))

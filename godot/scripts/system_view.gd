@@ -132,12 +132,15 @@ func _draw() -> void:
 			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.85 + 0.15 * float(pulse[i])), 2.0, true)
 			# trail behind the body (the body travels counter-clockwise)
 			var th: float = -PI * 0.5 - _dir(i) * _phase(i) * TAU
-			var steps: int = 14
+			var steps: int = 36
+			var span: float = clampf(300.0 / maxf(r, 1.0), 0.45, 1.7)
+			var da: float = span / float(steps)
 			for k in range(steps):
-				var a0: float = th + _dir(i) * float(k) * 0.035
-				var a1: float = th + _dir(i) * float(k + 1) * 0.035
-				var al: float = 0.5 * (1.0 - float(k) / float(steps))
-				draw_arc(c, r, minf(a0, a1), maxf(a0, a1) + 0.002, 3, Color(col, al), 4.0, true)
+				var f0: float = float(k) / float(steps)
+				var a0: float = th + _dir(i) * float(k) * da
+				var a1: float = th + _dir(i) * float(k + 1) * da
+				var al: float = 0.85 * pow(1.0 - f0, 1.6)
+				draw_arc(c, r, minf(a0, a1), maxf(a0, a1) + 0.003, 3, Color(col.lerp(Color.WHITE, 0.25 * (1.0 - f0)), al), lerpf(6.0, 1.5, f0), true)
 		else:
 			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.32), 1.5, true)
 	# bodies
@@ -145,9 +148,10 @@ func _draw() -> void:
 		if not _installed(i):
 			continue
 		var pos: Vector2 = _body_pos(i)
-		var rad: float = (9.0 + 3.0 * float(pulse[i])) * (1.0 if n > 6 else 1.25)
+		var rad: float = (11.0 + 4.0 * float(pulse[i])) * (1.0 if n > 6 else 1.2)
+		draw_circle(pos, rad * 1.5, Color(_col(i), 0.22))
 		draw_circle(pos, rad, _col(i))
-		draw_circle(pos, rad * 0.45, Color(1, 1, 1, 0.9))
+		draw_circle(pos, rad * 0.5, Color(1, 1, 1, 0.95))
 	# core
 	var half: float = minf(size.x, size.y) * 0.5 * Balance.ORBIT_FIT
 	draw_arc(c, half * 0.15 * rf, 0.0, TAU, 96, Color(0.18, 0.55, 1.0, 0.55), 1.5, true)
@@ -203,8 +207,19 @@ func paint_glow(layer: Control) -> void:
 		var pos: Vector2 = _body_pos(i)
 		var col2: Color = _col(i)
 		var p: float = float(pulse[i])
-		_glow(layer, pos, (64.0 + 50.0 * p) * (0.7 + 0.3 * k), Color(col2, 0.30 + 0.25 * p))
-		_glow(layer, pos, (26.0 + 18.0 * p) * (0.7 + 0.3 * k), Color(col2.lerp(Color.WHITE, 0.35), 0.75))
+		var kk: float = 0.7 + 0.3 * k
+		_glow(layer, pos, (120.0 + 70.0 * p) * kk, Color(col2, 0.26 + 0.2 * p))
+		_glow(layer, pos, (56.0 + 30.0 * p) * kk, Color(col2, 0.55 + 0.2 * p))
+		_glow(layer, pos, (24.0 + 12.0 * p) * kk, Color(col2.lerp(Color.WHITE, 0.5), 0.95))
+		# soft neon wash along the trail
+		var r2: float = ring_radius(i)
+		var th2: float = -PI * 0.5 - _dir(i) * _phase(i) * TAU
+		var span2: float = clampf(300.0 / maxf(r2, 1.0), 0.45, 1.7)
+		for q in range(12):
+			var f1: float = float(q) / 12.0
+			var b0: float = th2 + _dir(i) * span2 * f1
+			var b1: float = th2 + _dir(i) * span2 * (f1 + 1.0 / 12.0)
+			layer.draw_arc(c, r2, minf(b0, b1), maxf(b0, b1) + 0.004, 4, Color(col2, 0.22 * pow(1.0 - f1, 1.5) * k), 16.0, true)
 
 
 func _glow(layer: Control, pos: Vector2, r: float, col: Color) -> void:
