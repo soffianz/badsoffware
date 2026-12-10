@@ -97,8 +97,13 @@ func _installed(i: int) -> bool:
 	return decor or int(Game.s.lv[i]) > 0
 
 
+## Even orbits (counting from the inside) run counter-clockwise, odd ones clockwise.
+func _dir(i: int) -> float:
+	return 1.0 if i % 2 == 0 else -1.0
+
+
 func _body_pos(i: int) -> Vector2:
-	var th: float = -PI * 0.5 - _phase(i) * TAU
+	var th: float = -PI * 0.5 - _dir(i) * _phase(i) * TAU
 	return _centre() + Vector2(cos(th), sin(th)) * ring_radius(i)
 
 
@@ -119,13 +124,13 @@ func _draw() -> void:
 		if _installed(i):
 			draw_arc(c, r, 0.0, TAU, 160, Color(col, 0.28 + 0.4 * float(pulse[i])), 2.0, true)
 			# trail behind the body (the body travels counter-clockwise)
-			var th: float = -PI * 0.5 - _phase(i) * TAU
+			var th: float = -PI * 0.5 - _dir(i) * _phase(i) * TAU
 			var steps: int = 14
 			for k in range(steps):
-				var a0: float = th + float(k) * 0.035
-				var a1: float = th + float(k + 1) * 0.035
+				var a0: float = th + _dir(i) * float(k) * 0.035
+				var a1: float = th + _dir(i) * float(k + 1) * 0.035
 				var al: float = 0.5 * (1.0 - float(k) / float(steps))
-				draw_arc(c, r, a0, a1 + 0.002, 3, Color(col, al), 4.0, true)
+				draw_arc(c, r, minf(a0, a1), maxf(a0, a1) + 0.002, 3, Color(col, al), 4.0, true)
 		else:
 			_dashed_ring(c, r, Color(col, 0.18))
 	# bodies

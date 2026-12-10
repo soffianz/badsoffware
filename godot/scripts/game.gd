@@ -236,6 +236,33 @@ func reboot_total() -> int:
 	return floori(float(reboot_base()) * Balance.REBOOT_MULT * yield_mult())
 
 
+## runBytes needed for the run to be worth `shards` shards in total.
+func bytes_for_shards(shards: int) -> float:
+	if shards <= 0:
+		return 0.0
+	var base: float = float(shards) / (Balance.REBOOT_MULT * yield_mult())
+	return Balance.REBOOT_DIVISOR * base * base
+
+
+## Run bytes still to earn before the next shard is added to a reboot.
+func bytes_to_next_shard() -> float:
+	var total: int = reboot_total()
+	var nxt: int = total + 1
+	# float rounding can leave floor() one short, so nudge until the target really pays out
+	while floori(sqrt(bytes_for_shards(nxt) / Balance.REBOOT_DIVISOR) * Balance.REBOOT_MULT * yield_mult() + 0.000001) < nxt:
+		nxt += 1
+	return maxf(0.0, bytes_for_shards(nxt) - float(s.runBytes))
+
+
+func next_shard_frac() -> float:
+	var total: int = reboot_total()
+	var lo: float = bytes_for_shards(total)
+	var hi: float = bytes_for_shards(total + 1)
+	if hi <= lo:
+		return 0.0
+	return clampf((float(s.runBytes) - lo) / (hi - lo), 0.0, 1.0)
+
+
 func yield_mult() -> float:
 	return 1.0 + Balance.UPG_YIELD_PER_LEVEL * float(s.upg["yield"])
 

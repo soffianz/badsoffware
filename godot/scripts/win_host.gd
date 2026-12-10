@@ -17,6 +17,7 @@ var reboot_btn: Button = null
 var rb_run: Label = null
 var rb_gain: Label = null
 var rb_gate: Label = null
+var rb_next: Label = null
 var scroll: ScrollContainer
 
 
@@ -250,6 +251,7 @@ func _tick_reboot_panel() -> void:
 	var need: int = Balance.REBOOT_OUTER_CYCLES
 	rb_run.text = "This run: " + Fmt.bytes(float(Game.s.runBytes))
 	rb_gain.text = "Shards on reboot: %d" % gain
+	rb_next.text = "Next shard in " + Fmt.bytes(Game.bytes_to_next_shard())
 	rb_gate.text = "Outer orbit cycles: %d / %d" % [mini(cyc, need), need]
 	var ok: bool = Game.can_reboot()
 	reboot_btn.disabled = not ok
@@ -268,6 +270,8 @@ func show_reboot() -> void:
 	vb.add_child(rb_run)
 	rb_gain = UIKit.label("Shards on reboot: %d" % gain, 34, Palette.ORANGE1, true)
 	vb.add_child(rb_gain)
+	rb_next = UIKit.label("Next shard in " + Fmt.bytes(Game.bytes_to_next_shard()), 22, Palette.MUTED)
+	vb.add_child(rb_next)
 	if int(Game.s.upg["yield"]) > 0:
 		vb.add_child(UIKit.label("Shard Yield bonus: x%.2f" % Game.yield_mult(), 22, Palette.GREEN1))
 	var gate: Label = UIKit.label("Outer orbit cycles: %d / %d" % [mini(cyc, need), need], 24, Palette.GREEN1 if cyc >= need else Palette.BAD)
