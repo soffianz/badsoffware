@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _on_cycle(i: int, amt: float) -> void:
 	pulse[i] = 1.0
-	Sfx.play("tick")
+	Sfx.play_orbit(i)
 	if not bool(Game.s.settings.floaty):
 		return
 	var pos: Vector2 = _body_pos(i)
