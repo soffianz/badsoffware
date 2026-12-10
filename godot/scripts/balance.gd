@@ -27,6 +27,10 @@ const UPG_CACHE_GROWTH: float = 1.45
 const UPG_CACHE_BASE_MIN: float = 120.0
 const UPG_CACHE_PER_LEVEL_MIN: float = 15.0
 
+const UPG_YIELD_BASE: float = 4.0
+const UPG_YIELD_GROWTH: float = 1.7
+const UPG_YIELD_PER_LEVEL: float = 0.25   # +25% shards per reboot, per level
+
 # Reboot
 const REBOOT_DIVISOR: float = 2500.0   # floor(sqrt(runBytes / divisor)) * mult
 const REBOOT_MULT: float = 1.0

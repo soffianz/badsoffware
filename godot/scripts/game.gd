@@ -55,7 +55,7 @@ func new_state() -> Dictionary:
 		"orbits": Balance.START_ORBITS,
 		"lv": lv, "p": p, "cyc": cyc, "a0": a0,
 		"mc": 0.0, "layN": 1,
-		"upg": {"clock": 0, "thru": 0, "cache": 0},
+		"upg": {"clock": 0, "thru": 0, "cache": 0, "yield": 0},
 		"boost": {"burst": {"end": 0.0, "cd": 0.0}, "write": {"end": 0.0, "cd": 0.0}, "defrag": {"cd": 0.0}},
 		"fx": {"overclock": 0.0},
 		"defrag": df,
@@ -198,6 +198,8 @@ func upg_cost(k: String) -> float:
 			return ceilf(Balance.UPG_CLOCK_BASE * pow(Balance.UPG_CLOCK_GROWTH, int(s.upg.clock)))
 		"thru":
 			return ceilf(Balance.UPG_THRU_BASE * pow(Balance.UPG_THRU_GROWTH, int(s.upg.thru)))
+		"yield":
+			return ceilf(Balance.UPG_YIELD_BASE * pow(Balance.UPG_YIELD_GROWTH, int(s.upg["yield"])))
 		"cache":
 			return ceilf(Balance.UPG_CACHE_BASE * pow(Balance.UPG_CACHE_GROWTH, int(s.upg.cache)))
 	return 1e300
@@ -231,7 +233,11 @@ func reboot_base() -> int:
 
 
 func reboot_total() -> int:
-	return floori(float(reboot_base()) * Balance.REBOOT_MULT)
+	return floori(float(reboot_base()) * Balance.REBOOT_MULT * yield_mult())
+
+
+func yield_mult() -> float:
+	return 1.0 + Balance.UPG_YIELD_PER_LEVEL * float(s.upg["yield"])
 
 
 func reboot_cycles() -> int:
@@ -491,7 +497,7 @@ func parse_save(text: String) -> Dictionary:
 	st["mc"] = clampf(_num(o.get("mc"), 0.0), 0.0, 0.999999)
 	st["layN"] = maxi(1, floori(_num(o.get("layN"), 1.0)))
 	var up: Dictionary = o.get("upg", {}) if typeof(o.get("upg")) == TYPE_DICTIONARY else {}
-	for k in ["clock", "thru", "cache"]:
+	for k in ["clock", "thru", "cache", "yield"]:
 		st["upg"][k] = maxi(0, floori(_num(up.get(k), 0.0)))
 	var bo: Dictionary = o.get("boost", {}) if typeof(o.get("boost")) == TYPE_DICTIONARY else {}
 	for k in ["burst", "write", "defrag"]:

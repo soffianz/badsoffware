@@ -14,6 +14,9 @@ var title_l: Label
 var cur: String = ""
 var boost_ui: Dictionary = {}
 var reboot_btn: Button = null
+var rb_run: Label = null
+var rb_gain: Label = null
+var rb_gate: Label = null
 var scroll: ScrollContainer
 
 
@@ -114,6 +117,7 @@ func show_upgrades() -> void:
 		["orbit", "New Orbit", "Opens the next ring for a new process.", Palette.GREEN1],
 		["clock", "Clock Speed", "+10% cycle speed per level.", Palette.BLUE1],
 		["thru", "Throughput", "+30% payout per level.", Palette.ORANGE1],
+		["yield", "Shard Yield", "+25% shards from every reboot, per level.", Palette.GREEN1],
 		["cache", "Cache", "+15 min offline cap per level.", Palette.PROCS[8]],
 	]
 	for d in defs:
@@ -125,6 +129,7 @@ func show_upgrades() -> void:
 			"orbit": lvtxt = "%d / %d" % [int(Game.s.orbits), Balance.MAX_ORBITS]
 			"clock": lvtxt = "Lv %d" % int(Game.s.upg.clock)
 			"thru": lvtxt = "Lv %d" % int(Game.s.upg.thru)
+			"yield": lvtxt = "Lv %d" % int(Game.s.upg["yield"])
 			"cache": lvtxt = "Lv %d" % int(Game.s.upg.cache)
 		var h: HBoxContainer = HBoxContainer.new()
 		vb.add_child(h)
@@ -236,7 +241,20 @@ func _process(_d: float) -> void:
 	if cur == "boosts":
 		_tick_boosts()
 	elif cur == "reboot" and reboot_btn != null:
-		pass
+		_tick_reboot_panel()
+
+
+func _tick_reboot_panel() -> void:
+	var gain: int = Game.reboot_total()
+	var cyc: int = Game.reboot_cycles()
+	var need: int = Balance.REBOOT_OUTER_CYCLES
+	rb_run.text = "This run: " + Fmt.bytes(float(Game.s.runBytes))
+	rb_gain.text = "Shards on reboot: %d" % gain
+	rb_gate.text = "Outer orbit cycles: %d / %d" % [mini(cyc, need), need]
+	var ok: bool = Game.can_reboot()
+	reboot_btn.disabled = not ok
+	reboot_btn.text = "REBOOT  ·  +%d shards" % gain
+	UIKit.set_accent(reboot_btn, Palette.ORANGE1 if ok else Palette.MUTED)
 
 
 func show_reboot() -> void:
@@ -246,9 +264,14 @@ func show_reboot() -> void:
 	var gain: int = Game.reboot_total()
 	_text("Reboot wipes your Bytes and process levels and pays Kernel Shards. Orbits, upgrades and shards stay.", 24)
 	var vb: VBoxContainer = _row_card(Palette.ORANGE1)
-	vb.add_child(UIKit.label("This run: " + Fmt.bytes(float(Game.s.runBytes)), 26, Palette.TEXT))
-	vb.add_child(UIKit.label("Shards on reboot: %d" % gain, 34, Palette.ORANGE1, true))
+	rb_run = UIKit.label("This run: " + Fmt.bytes(float(Game.s.runBytes)), 26, Palette.TEXT)
+	vb.add_child(rb_run)
+	rb_gain = UIKit.label("Shards on reboot: %d" % gain, 34, Palette.ORANGE1, true)
+	vb.add_child(rb_gain)
+	if int(Game.s.upg["yield"]) > 0:
+		vb.add_child(UIKit.label("Shard Yield bonus: x%.2f" % Game.yield_mult(), 22, Palette.GREEN1))
 	var gate: Label = UIKit.label("Outer orbit cycles: %d / %d" % [mini(cyc, need), need], 24, Palette.GREEN1 if cyc >= need else Palette.BAD)
+	rb_gate = gate
 	vb.add_child(gate)
 	if cyc < need:
 		_text("Let your outermost orbit finish %d cycles first. Reboot unlocks after that." % need, 22, Palette.MUTED)

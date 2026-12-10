@@ -20,15 +20,18 @@ func _init() -> void:
 	for i in range(Balance.MAX_ORBITS):
 		pulse.append(0.0)
 	var g: Gradient = Gradient.new()
-	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	g.offsets = PackedFloat32Array([0.0, 1.0])
+	# smooth, gaussian-ish falloff so the glow melts into the dark instead of showing a hard edge
+	g.offsets = PackedFloat32Array([0.0, 0.12, 0.28, 0.45, 0.65, 0.85, 1.0])
+	g.colors = PackedColorArray([
+		Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.62), Color(1, 1, 1, 0.30), Color(1, 1, 1, 0.12),
+		Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.008), Color(1, 1, 1, 0.0)])
 	glow_tex = GradientTexture2D.new()
 	glow_tex.gradient = g
 	glow_tex.fill = GradientTexture2D.FILL_RADIAL
 	glow_tex.fill_from = Vector2(0.5, 0.5)
 	glow_tex.fill_to = Vector2(1.0, 0.5)
-	glow_tex.width = 128
-	glow_tex.height = 128
+	glow_tex.width = 256
+	glow_tex.height = 256
 	glow_layer = Layer.new()
 	glow_layer.view = self
 	glow_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -163,16 +166,31 @@ func _dashed_ring(c: Vector2, r: float, col: Color) -> void:
 func paint_glow(layer: Control) -> void:
 	var c: Vector2 = _centre()
 	var hi: bool = decor or String(Game.s.settings.glow) == "high"
-	var k: float = 1.0 if hi else 0.5
-	var breathe: float = 0.85 + 0.15 * sin(t * 2.0)
-	_glow(layer, c, 150.0 * rf, Color(0.0, 0.9, 0.55, 0.55 * k * breathe))
-	_glow(layer, c, 70.0 * rf, Color(0.6, 1.0, 0.85, 0.7 * k))
+	var k: float = 1.0 if hi else 0.55
+	var breathe: float = 0.88 + 0.12 * sin(t * 1.6)
+	# soft halo hugging each live ring
+	for i in range(_count()):
+		if not _installed(i):
+			continue
+		var col: Color = _col(i)
+		var r: float = ring_radius(i)
+		var boost: float = 0.5 * float(pulse[i])
+		layer.draw_arc(c, r, 0.0, TAU, 160, Color(col, (0.05 + boost * 0.12) * k), 22.0, true)
+		layer.draw_arc(c, r, 0.0, TAU, 160, Color(col, (0.09 + boost * 0.2) * k), 9.0, true)
+	# core: wide teal bloom, mid green, hot white centre
+	_glow(layer, c, 300.0 * rf, Color(0.0, 0.8, 0.5, 0.20 * k * breathe))
+	_glow(layer, c, 170.0 * rf, Color(0.0, 0.95, 0.6, 0.42 * k * breathe))
+	_glow(layer, c, 80.0 * rf, Color(0.55, 1.0, 0.85, 0.65 * k))
+	_glow(layer, c, 38.0 * rf, Color(1.0, 1.0, 1.0, 0.55 * k))
+	# bodies: layered halo, flares on payout
 	for i in range(_count()):
 		if not _installed(i):
 			continue
 		var pos: Vector2 = _body_pos(i)
-		var col: Color = _col(i)
-		_glow(layer, pos, (34.0 + 22.0 * float(pulse[i])) * k + 10.0, Color(col, 0.75))
+		var col2: Color = _col(i)
+		var p: float = float(pulse[i])
+		_glow(layer, pos, (64.0 + 50.0 * p) * (0.7 + 0.3 * k), Color(col2, 0.30 + 0.25 * p))
+		_glow(layer, pos, (26.0 + 18.0 * p) * (0.7 + 0.3 * k), Color(col2.lerp(Color.WHITE, 0.35), 0.75))
 
 
 func _glow(layer: Control, pos: Vector2, r: float, col: Color) -> void:
