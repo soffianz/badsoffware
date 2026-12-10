@@ -103,7 +103,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .row .pbar .t{line-height:2.1em;font-size:.78em}
 .pips{display:flex;justify-content:flex-end;gap:.3em;margin-top:.35em;height:.5em}
 .pips u{display:block;width:1.1em;height:100%;border:1px solid #2a5a47;background:transparent;text-decoration:none}
-.pips u.on{background:var(--g2);border-color:var(--g2)}
+.pips u.on{background:var(--pc,var(--g2));border-color:var(--pc,var(--g2))}
 .pips.t1 u{border-color:var(--g1)}
 .pips.t1 u.dim{background:#0b6a47;border-color:#0b6a47}
 .pips.t1 u.on{background:#b6ffe0;border-color:#b6ffe0;box-shadow:0 0 6px rgba(0,229,143,.8)}
@@ -111,7 +111,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .pips.t2 u.dim{background:#8a5a14;border-color:#8a5a14}
 .pips.t2 u.on{background:#ffe9b8;border-color:#ffe9b8;box-shadow:0 0 6px rgba(255,193,94,.8)}
 .row .buy{width:6.8em;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;
-  padding:.2em;font-weight:700;font-size:.92em;color:var(--tx);border-color:var(--g2)}
+  padding:.2em;font-weight:700;font-size:.92em;color:var(--tx);border-color:var(--pc,var(--g2));--br:var(--pc,var(--g1))}
 .row .buy small{font-size:.72em;color:var(--mut);font-weight:400}
 .row .buy.no{border-color:#5a2630;color:var(--bad)}
 #orbRow{position:sticky;z-index:5;bottom:0;flex:none;min-height:3.3em;margin-top:auto;color:var(--o1);font-weight:700;font-size:.9em;
@@ -267,7 +267,9 @@ const PALETTE = {
   bg: '#0A0C0B', grid: '#141917', panel: '#0F1312',
   green: ['#00E58F', '#00A86B'], blue: ['#4FB3FF', '#1F5BFF'], orange: ['#FFC15E', '#FF6A1F'],
   text: '#E6F2EC', muted: '#7D8B85', bad: '#FF4D5E',
-  core: '#FFFFFF', coreGlow: '#FFC15E'
+  core: '#FFFFFF', coreGlow: '#FFC15E',
+  // one hue per orbit, inner to outer: blue, cyan, green, lime, yellow, orange, red, pink, violet, indigo
+  procs: ['#4FB3FF', '#2FE3E8', '#00E58F', '#A8F04A', '#FFD84F', '#FF9A3D', '#FF5A4A', '#FF4FA3', '#B66CFF', '#7B84FF']
 };
 
 // cost = base level cost (ping is free to start; its number only drives the level curve)
@@ -347,7 +349,7 @@ function procColor(i) {
   }
   return SPEC[SPEC.length - 1][1];
 }
-const PCOL = PROCESSES.map((p, i) => procColor(i));
+const PCOL = PALETTE.procs.map(hex2rgb);
 function cssHex(c) { return '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
 
 /* =====================================================================
@@ -809,10 +811,10 @@ function updateFloaters(dt) {
 
 const RB = { active: false, t: 0, applied: false, gain: 0 };
 
-function ring(cy, R, dashed, a, glow) {
+function ring(cy, R, dashed, a, glow, col) {
   ctx.setLineDash(dashed ? [6, 9] : []);
-  if (glow && !dashed) { ctx.strokeStyle = rgba(hex2rgb(PALETTE.green[0]), 0.07 * a); ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); }
-  ctx.strokeStyle = dashed ? rgba(hex2rgb(PALETTE.green[1]), 0.35 * a) : rgba(hex2rgb(PALETTE.green[0]), 0.55 * a);
+  if (glow && !dashed) { ctx.strokeStyle = rgba(col, 0.09 * a); ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); }
+  ctx.strokeStyle = dashed ? rgba(col, 0.38 * a) : rgba(col, 0.6 * a);
   ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
 }
 function drawCore(cy, a, pulse) {
@@ -856,8 +858,9 @@ function drawSystem(o) {
   ctx.translate(cx, o.cy); ctx.scale(o.scale, o.scale); ctx.translate(-cx, -o.cy);
   const glow = G.settings.glow === 'high';
   const rf = o.rf == null ? 1 : o.rf;
-  for (let i = 0; i < o.nOpen; i++) ring(o.cy, orbitR(i) * rf, false, o.dim, glow);
-  if (o.showNext && o.nOpen < B.maxOrbits) ring(o.cy, orbitR(o.nOpen), true, 1, false);
+  const cm = o.cmap || (i => i);
+  for (let i = 0; i < o.nOpen; i++) ring(o.cy, orbitR(i) * rf, false, o.dim, glow, PCOL[cm(i)]);
+  if (o.showNext && o.nOpen < B.maxOrbits) ring(o.cy, orbitR(o.nOpen), true, 1, false, PCOL[cm(o.nOpen)]);
   if (o.procs) for (const p of o.procs) drawProc(p[0], p[1], o.cy, rf, o.pa == null ? 1 : o.pa, p[2]);
   drawCore(o.cy, o.coreA == null ? 1 : o.coreA, o.pulse);
   ctx.restore();
@@ -876,7 +879,7 @@ function render(dt) {
     for (const d of decor) d.th -= d.w * dt;
     curN = 6;
     drawSystem({ cy: lerp(gg.cy, H * 0.47, m), maxR: lerp(gg.maxR, baseW * 0.40, m), scale: lerp(1.5, 1, m), alpha: m, nOpen: 6, showNext: false, dim: 0.55, pulse: pulse,
-      procs: decor.map((d, i) => [i, d.th, Math.min(9, Math.round(i * 1.7))]), pa: 0.95 });
+      procs: decor.map((d, i) => [i, d.th, Math.min(9, Math.round(i * 1.7))]), pa: 0.95, cmap: i => Math.min(9, Math.round(i * 1.7)) });
   }
   if (mode.v === 'game' || mode.v === 'trans') {
     const ga = mode.v === 'trans' ? 1 - view.homeMix : 1;
@@ -916,8 +919,8 @@ function drawMini() {
   const c = miniS / 2, rMax = c - 4;
   for (let i = 0; i < B.maxOrbits; i++) {
     const R = 5 + (rMax - 5) * (i + 1) / B.maxOrbits;
-    if (i < G.orbits) { mctx.strokeStyle = 'rgba(0,229,143,.55)'; mctx.setLineDash([]); }
-    else if (i === G.orbits) { mctx.strokeStyle = 'rgba(0,168,107,.35)'; mctx.setLineDash([2, 3]); }
+    if (i < G.orbits) { mctx.strokeStyle = rgba(PCOL[i], 0.7); mctx.setLineDash([]); }
+    else if (i === G.orbits) { mctx.strokeStyle = rgba(PCOL[i], 0.4); mctx.setLineDash([2, 3]); }
     else continue;
     mctx.lineWidth = 1; mctx.beginPath(); mctx.arc(c, c, R, 0, TAU); mctx.stroke();
   }
@@ -974,6 +977,9 @@ function buildRows() {
     };
     root.querySelector('.dot').style.background = cssHex(PCOL[i]); root.querySelector('.dot').style.boxShadow = '0 0 6px ' + cssHex(PCOL[i]);
     r.nm.textContent = PROCESSES[i].name;
+    const hx = cssHex(PCOL[i]), dk = cssHex(mixC(PCOL[i], [0, 0, 0], 0.5));
+    root.style.setProperty('--pc', hx); root.style.setProperty('--br', hx); root.style.borderColor = cssHex(mixC(PCOL[i], [15, 19, 18], 0.72));
+    r.fill.style.background = 'linear-gradient(90deg,' + dk + ',' + hx + ')'; r.nm.style.color = hx;
     r.buy.addEventListener('click', () => { if (buyProcess(i)) { Snd.click(); vib(12); saveGame('buy'); uiTick(true); } });
     rows.appendChild(root); rowRefs[i] = r;
   }
