@@ -16,6 +16,7 @@ var pressed_t: float = 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(0, 230)
+	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	btn_sb.set_corner_radius_all(16)
 	btn_sb.set_border_width_all(4)

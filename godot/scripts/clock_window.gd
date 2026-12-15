@@ -21,6 +21,7 @@ func _init() -> void:
 	add_child(rot)
 	sv = SystemView.new()
 	sv.window_id = "clock"
+	sv.clip_contents = false   # clipping does not follow a rotated parent reliably
 	sv.mouse_filter = Control.MOUSE_FILTER_PASS
 	rot.add_child(sv)
 	time_l = UIKit.label("", 250, Palette.TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)

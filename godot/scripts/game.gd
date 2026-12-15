@@ -249,6 +249,7 @@ func buy_upgrade(k: String) -> bool:
 	if float(s.shards) < c:
 		return false
 	s["shards"] = float(s.shards) - c
+	s["undoWindowOpen"] = false
 	if k == "orbit":
 		s["orbits"] = int(s.orbits) + 1
 	else:
@@ -400,6 +401,14 @@ func apply_scheme() -> bool:
 
 # --- shop (returns a message on success, "" on failure)
 func shop_buy(k: String) -> String:
+	var shards_before: float = float(s.shards)
+	var msg: String = _shop_buy(k)
+	if msg != "" and float(s.shards) < shards_before:
+		s["undoWindowOpen"] = false
+	return msg
+
+
+func _shop_buy(k: String) -> String:
 	match k:
 		"overclock":
 			if float(s.shards) < Balance.SHOP_OVERCLOCK_COST:
