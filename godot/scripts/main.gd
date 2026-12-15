@@ -1,5 +1,5 @@
 extends Control
-## Home screen + game screen. All UI is built in code.
+## Home screen + game screen + the zen clock window. All UI is built in code.
 
 const STATUS: Array[String] = [
 	"cycles nominal", "orbits stable", "bytes incoming", "cache warm", "kernel awake", "clock steady",
@@ -12,6 +12,8 @@ var orbit_title: Label
 var orbit_sub: Label
 var orbit_icon: IconView
 var host: WinHost
+var bar_menu: BarMenu
+var clock_win: ClockWindow
 var toast_p: PanelContainer
 var toast_l: Label
 var toast_t: float = 0.0
@@ -28,45 +30,91 @@ var game_ui: Control
 var sv: SystemView
 var shards_l: Label
 var bytes_l: Label
+var bytes_small: Label
 var inc_l: Label
 var next_l: Label
 var next_bar: BarView
+var hud_slot: Control
+var hud: HBoxContainer
+var mute_game: Button
+var mute_icon: IconView
 var rows: Array = []
 var rows_box: VBoxContainer
 var panel_box: VBoxContainer
 var panel_wrap: Control
-var panel_open: bool = true
-var panel_tween: Tween = null
 var orbit_btn: Button
+var nav: PanelContainer
+var nav_style: StyleBoxFlat
 var collapse_btn: NavItem
+var shop_btn: NavItem
+var boosts_btn: NavItem
 var reboot_btn: NavItem
+var nav_others: Array = []
+var collapsed: bool = false
+var coll: float = 0.0
+var coll_tween: Tween = null
+var panel_full: float = 0.0
 var ui_acc: float = 0.0
 var debug_taps: int = 0
 var debug_t: float = 0.0
 var reboot_t: float = -1.0
 var reboot_applied: bool = false
+var undo_t: float = -1.0
+var pulse_t: float = 0.0
+
+# zen windows
+var win_active: String = "game"
+var sliding: bool = false
+var swipe_on: bool = false
+var swipe_from: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Game.load_best()
+	_build_all()
+	Game.toast_msg.connect(show_toast)
+	Game.away_credited.connect(func(res: Dictionary) -> void: host.show_welcome(res))
+	Game.zen_unlocked.connect(_on_zen_unlocked)
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
+	_show_home()
+
+
+func _build_all() -> void:
+	collapsed = false
+	coll = 0.0
+	win_active = "game"
+	sliding = false
 	bg = Background.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_build_home()
 	_build_game()
+	bar_menu = BarMenu.new()
+	bar_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bar_menu.request_reboot.connect(_begin_reboot)
+	bar_menu.changed.connect(_on_menu_changed)
+	add_child(bar_menu)
+	clock_win = ClockWindow.new()
+	clock_win.visible = false
+	add_child(clock_win)
 	host = WinHost.new()
 	add_child(host)
-	host.request_reboot.connect(_begin_reboot)
 	host.request_import.connect(_on_import)
 	host.request_wipe.connect(_on_wipe)
+	host.request_scheme.connect(_on_scheme)
+	host.request_undo.connect(_begin_undo)
 	_build_toast()
-	Game.toast_msg.connect(show_toast)
-	Game.away_credited.connect(func(res: Dictionary) -> void: host.show_welcome(res))
-	get_viewport().size_changed.connect(_apply_safe_area)
-	_apply_safe_area()
-	_show_home()
+	nav.resized.connect(_fit_menu_area)
+	call_deferred("_fit_menu_area")
+
+
+func _fit_menu_area() -> void:
+	if bar_menu != null and nav != null:
+		bar_menu.offset_top = 0.0
+		bar_menu.offset_bottom = -nav.size.y
 
 
 func _apply_safe_area() -> void:
@@ -182,6 +230,9 @@ func _layout_home() -> void:
 func _show_home() -> void:
 	home.visible = true
 	game_ui.visible = false
+	clock_win.visible = false
+	bar_menu.close()
+	DisplayServer.screen_set_keep_on(false)
 	var s: String = Game.peek_summary()
 	sum_l.text = s if s != "" else "A CPU core. Ten orbits. Bytes."
 	_set_status()
@@ -195,8 +246,13 @@ func _start_game() -> void:
 	Sfx.play("ui")
 	home.visible = false
 	game_ui.visible = true
+	clock_win.visible = false
+	game_ui.position.x = 0.0
+	win_active = "game"
 	var res: Dictionary = Game.begin_session()
 	_refresh_all()
+	if bool(Game.s.zenUnlocked) and String(Game.s.activeWindow) == "clock":
+		_show_window_now("clock")
 	if not res.is_empty():
 		host.show_welcome(res)
 
@@ -219,13 +275,20 @@ func _build_game() -> void:
 	content.add_theme_constant_override("separation", 10)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(content)
-	# HUD
-	var hud: HBoxContainer = HBoxContainer.new()
+	# HUD. Lives in a plain slot so the collapse animation can slide it up freely.
+	hud_slot = Control.new()
+	hud_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_slot.custom_minimum_size = Vector2(0, 250)
+	content.add_child(hud_slot)
+	hud = HBoxContainer.new()
+	hud.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	hud.add_theme_constant_override("separation", 14)
-	content.add_child(hud)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_slot.add_child(hud)
 	var left: VBoxContainer = VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 0)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(left)
 	var sh: HBoxContainer = HBoxContainer.new()
 	sh.add_theme_constant_override("separation", 12)
@@ -234,22 +297,22 @@ func _build_game() -> void:
 	shards_l = UIKit.label("", 24, Palette.ORANGE1)
 	shards_l.add_theme_font_override("font", UIKit.tracked(3.0))
 	sh.add_child(shards_l)
-	bytes_l = UIKit.label("", 86, Color(0.93, 1.0, 1.0))
+	bytes_l = UIKit.label("", 86, Palette.TEXT)
 	bytes_l.add_theme_font_override("font", UIKit.tracked(4.0))
 	bytes_l.add_theme_constant_override("outline_size", 10)
-	bytes_l.add_theme_color_override("font_outline_color", Color(0.1, 0.85, 1.0, 0.16))
+	bytes_l.add_theme_color_override("font_outline_color", Color(Palette.ACCENT, 0.16))
 	bytes_l.mouse_filter = Control.MOUSE_FILTER_STOP
 	bytes_l.gui_input.connect(_on_bytes_input)
 	left.add_child(bytes_l)
 	var rate: HBoxContainer = HBoxContainer.new()
 	rate.add_theme_constant_override("separation", 10)
 	left.add_child(rate)
-	rate.add_child(IconView.make("rate", Palette.PROCS[0], 26.0))
-	inc_l = UIKit.label("", 30, Palette.PROCS[0])
+	rate.add_child(IconView.make("rate", Palette.ACCENT, 26.0))
+	inc_l = UIKit.label("", 30, Palette.ACCENT)
 	inc_l.add_theme_font_override("font", UIKit.tracked(1.0))
 	rate.add_child(inc_l)
 	next_bar = BarView.new()
-	next_bar.color = Palette.PROCS[0]
+	next_bar.color = Palette.ACCENT
 	next_bar.thick = 3.0
 	next_bar.custom_minimum_size = Vector2(0, 16)
 	left.add_child(next_bar)
@@ -260,20 +323,43 @@ func _build_game() -> void:
 	right.add_theme_constant_override("separation", 6)
 	right.custom_minimum_size = Vector2(250, 0)
 	hud.add_child(right)
-	var up: NavItem = NavItem.make("bars", "UPGRADES", Palette.TEXT, true, 30.0, 22)
-	up.custom_minimum_size = Vector2(0, 56)
-	up.pressed.connect(func() -> void:
-		Sfx.play("ui")
-		host.show_upgrades())
-	right.add_child(up)
 	var se: NavItem = NavItem.make("gear", "SETTINGS", Palette.TEXT, true, 30.0, 22)
 	se.custom_minimum_size = Vector2(0, 56)
 	se.pressed.connect(func() -> void:
 		Sfx.play("ui")
+		bar_menu.close()
 		host.show_settings())
 	right.add_child(se)
+	mute_game = Button.new()
+	mute_game.flat = true
+	mute_game.focus_mode = Control.FOCUS_NONE
+	mute_game.custom_minimum_size = Vector2(0, 56)
+	var empty: StyleBoxEmpty = StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		mute_game.add_theme_stylebox_override(st, empty)
+	mute_icon = IconView.make("speaker", Palette.MUTED, 34.0)
+	mute_icon.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	mute_icon.position = Vector2(0, 11)
+	mute_icon.size = Vector2(34, 34)
+	mute_game.add_child(mute_icon)
+	var ml: Label = UIKit.label("BEEPS", 20, Palette.MUTED)
+	ml.position = Vector2(46, 12)
+	mute_game.add_child(ml)
+	mute_game.pressed.connect(func() -> void:
+		Game.s["windowMute"]["game"] = not bool(Game.s.windowMute.game)
+		Sfx.play("ui")
+		_refresh_all())
+	mute_game.visible = false
+	right.add_child(mute_game)
+	# small Bytes readout for the collapsed view, same size as the Settings text
+	bytes_small = UIKit.label("", 22, Palette.MUTED)
+	bytes_small.add_theme_font_override("font", UIKit.tracked(1.5))
+	bytes_small.position = Vector2(0, 2)
+	bytes_small.modulate.a = 0.0
+	hud_slot.add_child(bytes_small)
 	# orbit visualisation
 	sv = SystemView.new()
+	sv.window_id = "game"
 	sv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sv.custom_minimum_size = Vector2(0, 360)
 	content.add_child(sv)
@@ -289,6 +375,7 @@ func _build_game() -> void:
 	rows_box = VBoxContainer.new()
 	rows_box.add_theme_constant_override("separation", 0)
 	panel_box.add_child(rows_box)
+	rows.clear()
 	rows.resize(Balance.MAX_ORBITS)
 	for i in range(Balance.MAX_ORBITS - 1, -1, -1):
 		var row: ProcRow = ProcRow.new()
@@ -312,7 +399,7 @@ func _build_game() -> void:
 	orbit_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	oh.add_child(orbit_icon)
 	var vline: ColorRect = ColorRect.new()
-	vline.color = Color(1, 1, 1, 0.15)
+	vline.color = Color(Palette.TEXT, 0.15)
 	vline.custom_minimum_size = Vector2(2, 0)
 	vline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	oh.add_child(vline)
@@ -326,43 +413,45 @@ func _build_game() -> void:
 	orbit_sub = UIKit.label("", 22, Palette.TEXT)
 	ov.add_child(orbit_sub)
 	# bottom navigation, full width and flush with the bottom edge
-	var nav: PanelContainer = PanelContainer.new()
-	var nsb: StyleBoxFlat = StyleBoxFlat.new()
-	nsb.bg_color = Color(0.01, 0.045, 0.06, 0.96)
-	nsb.border_color = Color(0.1, 0.85, 1.0, 0.55)
-	nsb.border_width_top = 2
-	nsb.border_width_left = 2
-	nsb.border_width_right = 2
-	nsb.corner_radius_top_left = 14
-	nsb.corner_radius_top_right = 14
-	nsb.shadow_color = Color(0.1, 0.85, 1.0, 0.18)
-	nsb.shadow_size = 14
-	nav.add_theme_stylebox_override("panel", nsb)
+	nav = PanelContainer.new()
+	nav_style = StyleBoxFlat.new()
+	nav_style.bg_color = Palette.NAV
+	nav_style.border_color = Color(Palette.ACCENT, 0.55)
+	nav_style.border_width_top = 2
+	nav_style.border_width_left = 2
+	nav_style.border_width_right = 2
+	nav_style.corner_radius_top_left = 14
+	nav_style.corner_radius_top_right = 14
+	nav_style.shadow_color = Color(Palette.ACCENT, 0.18)
+	nav_style.shadow_size = 14
+	nav.add_theme_stylebox_override("panel", nav_style)
 	root.add_child(nav)
 	nav_pad = MarginContainer.new()
 	nav.add_child(nav_pad)
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 0)
 	nav_pad.add_child(bar)
-	collapse_btn = _bar_btn(bar, "chev", "COLLAPSE", Palette.PROCS[0], _on_collapse)
-	_bar_div(bar)
-	_bar_btn(bar, "cart", "SHOP", Palette.ORANGE1, func() -> void: host.show_shop())
-	_bar_div(bar)
-	_bar_btn(bar, "bolt", "BOOSTS", Palette.PROCS[0], func() -> void: host.show_boosts())
-	_bar_div(bar)
-	reboot_btn = _bar_btn(bar, "reboot", "REBOOT", Palette.ORANGE1, func() -> void: host.show_reboot())
+	nav_others = []
+	collapse_btn = _bar_btn(bar, "chev", "COLLAPSE", Palette.ACCENT, _on_collapse, false)
+	nav_others.append(_bar_div(bar))
+	shop_btn = _bar_btn(bar, "cart", "SHOP", Palette.ORANGE1, func() -> void: bar_menu.toggle("shop"), true)
+	nav_others.append(_bar_div(bar))
+	boosts_btn = _bar_btn(bar, "bolt", "BOOSTS", Palette.ACCENT, func() -> void: bar_menu.toggle("boosts"), true)
+	nav_others.append(_bar_div(bar))
+	reboot_btn = _bar_btn(bar, "reboot", "REBOOT", Palette.ORANGE2, func() -> void: bar_menu.toggle("reboot"), true)
 	_apply_safe_area()
 
 
-func _bar_div(parent: Control) -> void:
+func _bar_div(parent: Control) -> ColorRect:
 	var d: ColorRect = ColorRect.new()
-	d.color = Color(1, 1, 1, 0.12)
+	d.color = Color(Palette.TEXT, 0.12)
 	d.custom_minimum_size = Vector2(2, 0)
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(d)
+	return d
 
 
-func _bar_btn(parent: Control, kind: String, text: String, col: Color, cb: Callable) -> NavItem:
+func _bar_btn(parent: Control, kind: String, text: String, col: Color, cb: Callable, fades: bool) -> NavItem:
 	var b: NavItem = NavItem.make(kind, text, col, false, 40.0, 21)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size = Vector2(0, 128)
@@ -370,40 +459,73 @@ func _bar_btn(parent: Control, kind: String, text: String, col: Color, cb: Calla
 		Sfx.play("ui")
 		cb.call())
 	parent.add_child(b)
+	if fades:
+		nav_others.append(b)
 	return b
 
 
+func _on_menu_changed(name: String) -> void:
+	shop_btn.set_selected(name == "shop")
+	boosts_btn.set_selected(name == "boosts")
+	reboot_btn.set_selected(name == "reboot")
+
+
+# ----------------------------------------------------------------------
+# Collapsed view
 func _on_collapse() -> void:
-	panel_open = not panel_open
-	collapse_btn.set_label("COLLAPSE" if panel_open else "EXPAND", Palette.PROCS[0])
-	collapse_btn.glyph.kind = "chev" if panel_open else "chev_up"
+	collapsed = not collapsed
+	bar_menu.close()
+	collapse_btn.set_label("EXPAND" if collapsed else "COLLAPSE", Palette.ACCENT)
+	collapse_btn.glyph.kind = "chev_up" if collapsed else "chev"
 	collapse_btn.glyph.queue_redraw()
-	if panel_tween != null:
-		panel_tween.kill()
+	if coll_tween != null:
+		coll_tween.kill()
+	panel_full = panel_box.get_combined_minimum_size().y
 	panel_box.visible = true
-	var full: float = panel_box.get_combined_minimum_size().y
-	panel_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if panel_open:
-		panel_tween.tween_property(panel_wrap, "custom_minimum_size:y", full, 0.38)
-		panel_tween.tween_property(panel_box, "modulate:a", 1.0, 0.3)
-	else:
-		panel_tween.tween_property(panel_wrap, "custom_minimum_size:y", 0.0, 0.38)
-		panel_tween.tween_property(panel_box, "modulate:a", 0.0, 0.25)
-		panel_tween.chain().tween_callback(func() -> void:
-			if not panel_open:
-				panel_box.visible = false)
+	hud.visible = true
+	_set_hidden_ui_interactive(not collapsed)
+	coll_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	coll_tween.tween_method(_apply_coll, coll, 1.0 if collapsed else 0.0, Balance.COLLAPSE_SEC)
+	coll_tween.tween_callback(func() -> void:
+		if collapsed:
+			panel_box.visible = false
+			hud.visible = false)
+
+
+func _set_hidden_ui_interactive(on: bool) -> void:
+	for n in nav_others:
+		if n is Button:
+			(n as Button).mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+
+
+func _apply_coll(v: float) -> void:
+	coll = v
+	hud.position.y = -v * (hud_slot.size.y + 40.0)
+	hud.modulate.a = 1.0 - v
+	bytes_small.modulate.a = v
+	panel_wrap.custom_minimum_size.y = panel_full * (1.0 - v)
+	panel_box.modulate.a = 1.0 - v
+	panel_box.position.y = v * 70.0
+	nav_style.bg_color = Color(Palette.NAV, Palette.NAV.a * (1.0 - v))
+	nav_style.border_color = Color(Palette.ACCENT, 0.55 * (1.0 - v))
+	nav_style.shadow_color = Color(Palette.ACCENT, 0.18 * (1.0 - v))
+	for n in nav_others:
+		(n as CanvasItem).modulate.a = 1.0 - v
+	collapse_btn.set_frame(Color(Palette.ACCENT, 0.9 * v))
+	sv.ring_vis = 1.0 - v
+	bg.rich = v
 
 
 func _on_orbit_btn() -> void:
 	if int(Game.s.orbits) >= Balance.MAX_ORBITS:
 		return
-	if Game.buy_upgrade("orbit"):
+	if float(Game.s.shards) >= Game.upg_cost("orbit") and Game.buy_upgrade("orbit"):
 		Sfx.play("buy")
 		Sfx.buzz(25)
 		_refresh_all()
 	else:
 		Sfx.play("deny")
-		host.show_reboot()
+		bar_menu.open("shop", "upgrades")
 
 
 func _on_bytes_input(e: InputEvent) -> void:
@@ -420,38 +542,49 @@ func _refresh_all() -> void:
 	for i in range(Balance.MAX_ORBITS):
 		var row: ProcRow = rows[i]
 		row.refresh()
-	if panel_open and (panel_tween == null or not panel_tween.is_running()):
-		panel_wrap.custom_minimum_size.y = panel_box.get_combined_minimum_size().y
+	var tweening: bool = coll_tween != null and coll_tween.is_running()
+	if not tweening:
+		panel_wrap.custom_minimum_size.y = 0.0 if collapsed else panel_box.get_combined_minimum_size().y
+	hud_slot.custom_minimum_size.y = maxf(hud_slot.custom_minimum_size.y, hud.get_combined_minimum_size().y)
 	shards_l.text = "%s SHARDS" % Fmt.short(float(Game.s.shards))
-	bytes_l.text = Fmt.bytes(float(Game.s.bytes))
+	var bt: String = Fmt.bytes(float(Game.s.bytes))
+	bytes_l.text = bt
+	bytes_small.text = bt
 	inc_l.text = "+%s / s" % Fmt.bytes(Game.income_per_sec(false))
 	next_l.text = "NEXT SHARD IN " + Fmt.bytes(Game.bytes_to_next_shard())
 	next_bar.set_frac(Game.next_shard_frac())
+	var zen: bool = bool(Game.s.zenUnlocked)
+	mute_game.visible = zen
+	if zen:
+		var gm: bool = bool(Game.s.windowMute.game)
+		mute_icon.kind = "speaker_off" if gm else "speaker"
+		mute_icon.set_color(Palette.MUTED if gm else Palette.ACCENT)
+		mute_icon.queue_redraw()
 	if n >= Balance.MAX_ORBITS:
 		orbit_btn.visible = false
 	else:
 		orbit_btn.visible = true
 		var cost: float = Game.upg_cost("orbit")
 		var can: bool = float(Game.s.shards) >= cost
-		var oc: Color = Palette.PROCS[0] if can else Palette.ORANGE1
-		orbit_title.text = "NEW ORBIT  \u2014  %s shards" % Fmt.short(cost)
-		orbit_sub.text = "Tap to open it." if can else "You have %s. Earn shards by rebooting." % Fmt.short(float(Game.s.shards))
+		var oc: Color = Palette.ACCENT if can else Palette.ORANGE1
+		orbit_title.text = "NEW ORBIT  \u00b7  %s shards" % Fmt.short(cost)
+		orbit_sub.text = "Tap to open it." if can else "You have %s. Tap to open the Shop." % Fmt.short(float(Game.s.shards))
 		orbit_icon.set_color(oc)
 		orbit_title.add_theme_color_override("font_color", oc)
 		var osb: StyleBoxFlat = UIKit.style(Color(oc, 0.05), Color(oc, 0.6), 12, 2, 8)
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			orbit_btn.add_theme_stylebox_override(st, osb)
 	if Game.can_reboot():
-		reboot_btn.set_label("REBOOT +%d" % Game.reboot_total(), Palette.ORANGE1)
+		reboot_btn.set_label("REBOOT +%d" % Game.reboot_total(), Palette.ORANGE2.lerp(Palette.BAD, 0.35))
 	else:
-		reboot_btn.set_label("REBOOT", Palette.ORANGE2 if Game.reboot_unlocked() else Palette.MUTED)
+		reboot_btn.set_label("REBOOT", Palette.ORANGE2.lerp(Palette.MUTED, 0.45))
 
 
 # ======================================================================
-# Reboot animation
+# Reboot and undo animations
 # ======================================================================
 func _begin_reboot() -> void:
-	if reboot_t >= 0.0 or not Game.can_reboot():
+	if reboot_t >= 0.0 or undo_t >= 0.0 or not Game.can_reboot():
 		return
 	Game.frozen = true
 	reboot_t = 0.0
@@ -474,6 +607,11 @@ func _tick_reboot(delta: float) -> void:
 			Game.frozen = false
 			Game.save_game()
 			Game.frozen = true
+			if win_active == "clock":
+				_show_window_now("game")
+			if Game.apply_scheme():
+				_rebuild_ui(false)
+			sv.rf = 0.0
 			sv.flash = 1.0
 			show_toast("Rebooted. +%d shards" % gain)
 			_refresh_all()
@@ -486,12 +624,151 @@ func _tick_reboot(delta: float) -> void:
 		Game.frozen = false
 
 
+func _begin_undo() -> void:
+	if reboot_t >= 0.0 or undo_t >= 0.0:
+		return
+	if not Game.do_undo():
+		Sfx.play("deny")
+		return
+	Game.save_game()
+	if win_active == "clock":
+		_show_window_now("game")
+	if Game.apply_scheme():
+		_rebuild_ui(false)
+	Game.frozen = true
+	undo_t = 0.0
+	sv.rf = 0.0
+	sv.flash = 0.6
+	Sfx.play("reboot")
+	Sfx.buzz(60)
+	show_toast("Reboot undone")
+	_refresh_all()
+
+
+## Reverse of the reboot animation: the processes fly back out of the core.
+func _tick_undo(delta: float) -> void:
+	undo_t += delta
+	sv.rf = smoothstep(0.0, 1.0, clampf(undo_t / 0.9, 0.0, 1.0))
+	if undo_t >= 0.9:
+		undo_t = -1.0
+		sv.rf = 1.0
+		Game.frozen = false
+
+
+# ======================================================================
+# Colour schemes and UI rebuild
+# ======================================================================
+func _on_scheme(id: String) -> void:
+	Game.s["colourScheme"] = id
+	if Game.apply_scheme():
+		_rebuild_ui(true)
+	else:
+		host.show_settings()
+
+
+## Palette colours are baked in when the UI is built, so a scheme change rebuilds it. The old frame
+## is held on top and fades out for a cross-fade.
+func _rebuild_ui(reopen_settings: bool) -> void:
+	var was_home: bool = home.visible
+	var snap: ImageTexture = null
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null:
+		snap = ImageTexture.create_from_image(img)
+	for ch in get_children():
+		ch.queue_free()
+	_build_all()
+	_apply_safe_area()
+	if was_home:
+		_show_home()
+	else:
+		home.visible = false
+		game_ui.visible = true
+		clock_win.visible = false
+		_refresh_all()
+	if reopen_settings:
+		host.show_settings()
+	if snap != null:
+		var tr: TextureRect = TextureRect.new()
+		tr.texture = snap
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(tr)
+		var tw: Tween = create_tween()
+		tw.tween_property(tr, "modulate:a", 0.0, 0.3)
+		tw.tween_callback(tr.queue_free)
+
+
+# ======================================================================
+# Zen: two windows (game / clock)
+# ======================================================================
+func _on_zen_unlocked() -> void:
+	show_toast("Zen mode unlocked")
+	Sfx.play("zen")
+	Sfx.buzz(40)
+	if sv != null:
+		sv.arm_flash = 1.0
+
+
+func _show_window_now(w: String) -> void:
+	win_active = w
+	Game.s["activeWindow"] = w
+	game_ui.visible = w == "game"
+	game_ui.position.x = 0.0
+	clock_win.visible = w == "clock"
+	clock_win.position.x = 0.0
+	DisplayServer.screen_set_keep_on(w == "clock")
+
+
+func _switch_window(dir: float) -> void:
+	if sliding or not bool(Game.s.zenUnlocked):
+		return
+	var to: String = "clock" if win_active == "game" else "game"
+	var w: float = size.x
+	var incoming: Control = clock_win if to == "clock" else game_ui
+	var outgoing: Control = game_ui if to == "clock" else clock_win
+	bar_menu.close()
+	sliding = true
+	incoming.visible = true
+	Sfx.play("ui")
+	var tw: Tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_slide_step.bind(incoming, outgoing, dir, w), 0.0, 1.0, 0.35)
+	tw.tween_callback(func() -> void:
+		sliding = false
+		_show_window_now(to))
+
+
+func _slide_step(v: float, incoming: Control, outgoing: Control, dir: float, w: float) -> void:
+	incoming.position.x = lerpf(-dir * w, 0.0, v)
+	outgoing.position.x = lerpf(0.0, dir * w, v)
+
+
+func _input(e: InputEvent) -> void:
+	if home.visible or not bool(Game.s.zenUnlocked) or sliding or host.is_open() or bar_menu.is_open():
+		swipe_on = false
+		return
+	if e is InputEventMouseButton:
+		var mb: InputEventMouseButton = e as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			swipe_on = mb.pressed
+			swipe_from = mb.position
+	elif e is InputEventMouseMotion and swipe_on:
+		var d: Vector2 = (e as InputEventMouseMotion).position - swipe_from
+		if Game.now_ms() < Game.zen_armed_until and absf(d.x) > 140.0 and absf(d.x) > absf(d.y) * 1.5:
+			swipe_on = false
+			Game.zen_armed_until = 0.0
+			_switch_window(signf(d.x))
+
+
 # ======================================================================
 # Windows callbacks
 # ======================================================================
 func _on_import(st: Dictionary) -> void:
 	Game.replace_state(st)
 	Game.save_game()
+	if Game.apply_scheme():
+		_rebuild_ui(false)
 	_refresh_all()
 	show_toast("Save imported")
 
@@ -499,6 +776,8 @@ func _on_import(st: Dictionary) -> void:
 func _on_wipe() -> void:
 	host.close()
 	Game.wipe_save()
+	if Palette.current != "default":
+		_rebuild_ui(false)
 	_show_home()
 	show_toast("Save wiped")
 
@@ -557,6 +836,12 @@ func _process(delta: float) -> void:
 			debug_taps = 0
 	if reboot_t >= 0.0:
 		_tick_reboot(delta)
+	if undo_t >= 0.0:
+		_tick_undo(delta)
+	# slow, subtle pulse on the Reboot button frame
+	pulse_t += delta
+	var pu: float = 0.5 + 0.5 * sin(pulse_t * 1.6)
+	reboot_btn.set_frame(Color(Palette.ORANGE2.lerp(Palette.BAD, pu), 0.35 + 0.35 * pu))
 	for i in range(Balance.MAX_ORBITS):
 		var row: ProcRow = rows[i]
 		if row.last_state == 1:
@@ -580,7 +865,11 @@ func _unhandled_input(e: InputEvent) -> void:
 func _go_back() -> void:
 	if host.is_open():
 		host.close()
-	elif game_ui.visible:
+	elif bar_menu.is_open():
+		bar_menu.close()
+	elif win_active == "clock" and not home.visible:
+		_switch_window(1.0)
+	elif not home.visible:
 		Game.end_session()
 		_show_home()
 	else:

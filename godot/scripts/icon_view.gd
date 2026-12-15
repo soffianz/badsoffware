@@ -79,6 +79,14 @@ func _draw() -> void:
 			var tip: Vector2 = c3 + Vector2(cos(-PI * 0.15), sin(-PI * 0.15)) * 8.0 * u
 			draw_line(tip, tip + Vector2(-1.0, -5.0) * u, color, w, true)
 			draw_line(tip, tip + Vector2(5.0, 1.5) * u, color, w, true)
+		"speaker", "speaker_off":
+			draw_polyline(PackedVector2Array([p.call(3.0, 9.0), p.call(8.0, 9.0), p.call(13.0, 4.5), p.call(13.0, 19.5), p.call(8.0, 15.0), p.call(3.0, 15.0), p.call(3.0, 9.0)]), color, w, true)
+			if kind == "speaker":
+				draw_arc(p.call(13.5, 12.0), 4.0 * u, -PI * 0.35, PI * 0.35, 12, color, w, true)
+				draw_arc(p.call(13.5, 12.0), 8.0 * u, -PI * 0.35, PI * 0.35, 12, color, w, true)
+			else:
+				draw_line(p.call(16.0, 8.5), p.call(22.0, 15.5), color, w, true)
+				draw_line(p.call(22.0, 8.5), p.call(16.0, 15.5), color, w, true)
 		"rate":
 			draw_polyline(PackedVector2Array([p.call(6.0, 13.0), p.call(12.0, 6.5), p.call(18.0, 13.0)]), color, w, true)
 			draw_line(p.call(12.0, 6.5), p.call(12.0, 19.0), color, w, true)

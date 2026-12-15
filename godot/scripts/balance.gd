@@ -9,26 +9,35 @@ const CYCLE_BASE: float = 2.0        # T(n) = CYCLE_BASE * CYCLE_GROWTH^(n-1) se
 const CYCLE_GROWTH: float = 1.55
 const PAY_BASE: float = 1.0          # P(n) = PAY_BASE * PAY_GROWTH^(n-1) Bytes
 const PAY_GROWTH: float = 5.5
-const LEVEL_GROWTH: float = 1.12     # level cost = unlock cost * LEVEL_GROWTH^level
+const LEVEL_GROWTH: float = 1.12     # level cost = unlock cost * growth^level
+const LEVEL_SOFT_AT: int = 35        # past this level the growth eases to LEVEL_GROWTH_LATE
+const LEVEL_GROWTH_LATE: float = 1.095
 const MILESTONE_EVERY: int = 25      # every N levels doubles payout
 const PIPS_PER_TIER: int = 5
 
 # Upgrades (Kernel Shards)
 const UPG_ORBIT_BASE: float = 5.0
-const UPG_ORBIT_GROWTH: float = 2.2
+const UPG_ORBIT_GROWTH: float = 2.2      # first step; each later step eases down by UPG_ORBIT_EASE
+const UPG_ORBIT_EASE: float = 0.07
+const UPG_ORBIT_STEP_MIN: float = 1.7
+const UPG_SOFT_AT: int = 10              # past this upgrade level the growth eases (the *_LATE values)
 const UPG_CLOCK_BASE: float = 3.0
 const UPG_CLOCK_GROWTH: float = 1.6
+const UPG_CLOCK_LATE: float = 1.45
 const UPG_CLOCK_PER_LEVEL: float = 0.10
 const UPG_THRU_BASE: float = 2.0
 const UPG_THRU_GROWTH: float = 1.55
+const UPG_THRU_LATE: float = 1.42
 const UPG_THRU_PER_LEVEL: float = 0.30
 const UPG_CACHE_BASE: float = 1.0
 const UPG_CACHE_GROWTH: float = 1.45
+const UPG_CACHE_LATE: float = 1.34
 const UPG_CACHE_BASE_MIN: float = 120.0
 const UPG_CACHE_PER_LEVEL_MIN: float = 15.0
 
 const UPG_YIELD_BASE: float = 4.0
 const UPG_YIELD_GROWTH: float = 1.7
+const UPG_YIELD_LATE: float = 1.55
 const UPG_YIELD_PER_LEVEL: float = 0.25   # +25% shards per reboot, per level
 
 # Reboot
@@ -79,6 +88,15 @@ const ORBIT_FIT: float = 0.82
 # Orbit sync: outer lap never slower than SYNC_MASTER_CAP, inner laps never faster than SYNC_MIN_LAP
 const SYNC_MASTER_CAP: float = 48.0
 const SYNC_MIN_LAP: float = 1.0
+
+# Zen mode
+const ZEN_ROOT_CYCLES: int = 10
+const ZEN_HOLD_SEC: float = 2.0
+const ZEN_ARM_SEC: float = 3.0
+const COLLAPSE_SEC: float = 0.36
+const EXT_SLIDE_SEC: float = 0.25
+const EXT_MAX_FRAC: float = 0.60
+const COVER_AUTO_CLOSE_SEC: float = 5.0
 
 const AUTOSAVE_SEC: float = 30.0
 const FLOAT_MERGE_SEC: float = 0.5

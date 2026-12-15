@@ -30,6 +30,8 @@ func _ready() -> void:
 	streams["boost"] = _tone([440.0, 660.0, 990.0], 0.3, 0.5)
 	streams["reboot"] = _tone([900.0, 600.0, 300.0, 150.0], 0.6, 0.6)
 	streams["welcome"] = _tone([392.0, 523.0, 659.0], 0.4, 0.5)
+	streams["click"] = _tone([1200.0, 700.0], 0.05, 0.4)
+	streams["zen"] = _tone([523.0, 659.0, 784.0, 1047.0], 0.7, 0.45)
 
 
 func _tone(freqs: Array, dur: float, vol: float) -> AudioStreamWAV:
@@ -68,6 +70,8 @@ func play(name: String) -> void:
 func play_orbit(i: int) -> void:
 	var n: int = Time.get_ticks_msec()
 	if i < 0 or i >= last_tick_ms.size() or n - int(last_tick_ms[i]) < 90:
+		return
+	if not bool(Game.s.orbitBeepsOn[i]):
 		return
 	last_tick_ms[i] = n
 	play("orbit%d" % i)

@@ -7,8 +7,9 @@ signal cycle_fired(i: int, amt: float)
 signal away_credited(res: Dictionary)
 signal saved
 signal toast_msg(msg: String)
+signal zen_unlocked
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 const SAVE_PATH: String = "user://save.json"
 const BAK_PATH: String = "user://backup.json"
 
@@ -21,6 +22,7 @@ var last_json: String = ""
 var last_backup_ms: float = 0.0
 var save_acc: float = 0.0
 var _lay: Dictionary = {}
+var zen_armed_until: float = 0.0   # ms; the hold-on-core gesture arms window switching
 
 
 func _ready() -> void:
@@ -62,7 +64,13 @@ func new_state() -> Dictionary:
 		"defrag": df,
 		"rank": 100,
 		"stats": {"reboots": 0, "cycles": 0, "playSec": 0.0, "created": now_ms(), "bestRun": 0.0},
-		"settings": {"vol": 0.6, "haptics": true, "floaty": true, "glow": "high", "buy": 0, "spin": "alt"}
+		"settings": {"vol": 0.6, "haptics": true, "floaty": true, "glow": "high", "buy": 0, "spin": "alt"},
+		"zenUnlocked": false, "rootCyclesThisRun": 0, "colourScheme": "default",
+		"orbitBeepsOn": [true, true, true, true, true, true, true, true, true, true],
+		"clockSettings": {"h24": true, "showSeconds": false},
+		"windowMute": {"game": false, "clock": false},
+		"activeWindow": "game",
+		"undoSnapshot": null, "undoUsed": false, "undoWindowOpen": false
 	}
 
 
@@ -177,9 +185,19 @@ func rank_for(lifetime: float) -> int:
 
 
 # --- process levels
+func level_cost(i: int, lv: int) -> float:
+	var soft: int = Balance.LEVEL_SOFT_AT
+	var e: float = float(mini(lv, soft)) * log(Balance.LEVEL_GROWTH) + float(maxi(0, lv - soft)) * log(Balance.LEVEL_GROWTH_LATE)
+	return Processes.COSTS[i] * exp(e)
+
+
+## Cost of buying the next k levels of process i.
 func cost_for(i: int, k: int) -> float:
-	var g: float = Balance.LEVEL_GROWTH
-	return Processes.COSTS[i] * pow(g, int(s.lv[i])) * (pow(g, k) - 1.0) / (g - 1.0)
+	var total: float = 0.0
+	var lv: int = int(s.lv[i])
+	for j in range(k):
+		total += level_cost(i, lv + j)
+	return total
 
 
 func buy_process(i: int) -> bool:
@@ -188,6 +206,7 @@ func buy_process(i: int) -> bool:
 	var cost: float = cost_for(i, 1)
 	if cost > float(s.bytes):
 		return false
+	s["undoWindowOpen"] = false   # first orbit upgrade after a reboot closes the undo window
 	s["bytes"] = float(s.bytes) - cost
 	if int(s.lv[i]) == 0:
 		s["a0"][i] = randf() * TAU
@@ -196,18 +215,26 @@ func buy_process(i: int) -> bool:
 
 
 # --- permanent upgrades
+func _soft_pow(early: float, late: float, lv: int) -> float:
+	var soft: int = Balance.UPG_SOFT_AT
+	return pow(early, float(mini(lv, soft))) * pow(late, float(maxi(0, lv - soft)))
+
+
 func upg_cost(k: String) -> float:
 	match k:
 		"orbit":
-			return ceilf(Balance.UPG_ORBIT_BASE * pow(Balance.UPG_ORBIT_GROWTH, int(s.orbits) - 1))
+			var c: float = Balance.UPG_ORBIT_BASE
+			for j in range(1, int(s.orbits)):
+				c *= maxf(Balance.UPG_ORBIT_STEP_MIN, Balance.UPG_ORBIT_GROWTH - Balance.UPG_ORBIT_EASE * float(j - 1))
+			return ceilf(c)
 		"clock":
-			return ceilf(Balance.UPG_CLOCK_BASE * pow(Balance.UPG_CLOCK_GROWTH, int(s.upg.clock)))
+			return ceilf(Balance.UPG_CLOCK_BASE * _soft_pow(Balance.UPG_CLOCK_GROWTH, Balance.UPG_CLOCK_LATE, int(s.upg.clock)))
 		"thru":
-			return ceilf(Balance.UPG_THRU_BASE * pow(Balance.UPG_THRU_GROWTH, int(s.upg.thru)))
+			return ceilf(Balance.UPG_THRU_BASE * _soft_pow(Balance.UPG_THRU_GROWTH, Balance.UPG_THRU_LATE, int(s.upg.thru)))
 		"yield":
-			return ceilf(Balance.UPG_YIELD_BASE * pow(Balance.UPG_YIELD_GROWTH, int(s.upg["yield"])))
+			return ceilf(Balance.UPG_YIELD_BASE * _soft_pow(Balance.UPG_YIELD_GROWTH, Balance.UPG_YIELD_LATE, int(s.upg["yield"])))
 		"cache":
-			return ceilf(Balance.UPG_CACHE_BASE * pow(Balance.UPG_CACHE_GROWTH, int(s.upg.cache)))
+			return ceilf(Balance.UPG_CACHE_BASE * _soft_pow(Balance.UPG_CACHE_GROWTH, Balance.UPG_CACHE_LATE, int(s.upg.cache)))
 	return 1e300
 
 
@@ -288,6 +315,14 @@ func can_reboot() -> bool:
 
 func do_reboot() -> int:
 	var gain: int = reboot_total()
+	if not bool(s.undoUsed):
+		var snap: Dictionary = s.duplicate(true)
+		snap["undoSnapshot"] = null
+		s["undoSnapshot"] = snap
+		s["undoWindowOpen"] = true
+	s["zenUnlocked"] = false
+	s["rootCyclesThisRun"] = 0
+	s["colourScheme"] = "default"
 	s["shards"] = float(s.shards) + float(gain)
 	s["bytes"] = 0.0
 	s["runBytes"] = 0.0
@@ -303,6 +338,64 @@ func do_reboot() -> int:
 	s["fx"]["overclock"] = 0.0
 	s["stats"]["reboots"] = int(s.stats.reboots) + 1
 	return gain
+
+
+# --- undo reboot
+## "none" (no reboot yet), "available", "closed" (window shut this run), "used"
+func undo_status() -> String:
+	if bool(s.undoUsed):
+		return "used"
+	if s.undoSnapshot == null:
+		return "none"
+	return "available" if bool(s.undoWindowOpen) else "closed"
+
+
+func do_undo() -> bool:
+	if undo_status() != "available":
+		return false
+	var snap: Dictionary = (s.undoSnapshot as Dictionary).duplicate(true)
+	# preferences are not run state, so they stay as they are now
+	for k in ["settings", "orbitBeepsOn", "clockSettings", "windowMute"]:
+		snap[k] = s[k]
+	snap["activeWindow"] = "game"
+	snap["undoUsed"] = true
+	snap["undoWindowOpen"] = false
+	snap["undoSnapshot"] = null
+	snap["lastSeen"] = now_ms()
+	s = snap
+	_lay = {}
+	zen_armed_until = 0.0
+	return true
+
+
+# --- zen mode
+func check_zen() -> bool:
+	if bool(s.zenUnlocked):
+		return false
+	if int(s.rootCyclesThisRun) >= Balance.ZEN_ROOT_CYCLES and int(s.lv[Balance.MAX_ORBITS - 1]) > 0:
+		force_zen()
+		return true
+	return false
+
+
+func force_zen() -> void:
+	s["zenUnlocked"] = true
+	s["undoWindowOpen"] = false
+	zen_unlocked.emit()
+
+
+func window_muted(w: String) -> bool:
+	return bool(s.zenUnlocked) and bool(s.windowMute[w])
+
+
+## Colour scheme id actually in force (schemes only apply once Zen is unlocked).
+func scheme_id() -> String:
+	return String(s.colourScheme) if bool(s.zenUnlocked) else "default"
+
+
+## Returns true if the palette changed (the UI then needs a rebuild).
+func apply_scheme() -> bool:
+	return Palette.apply(scheme_id())
 
 
 # --- shop (returns a message on success, "" on failure)
@@ -422,6 +515,9 @@ func sim_step(dt: float) -> void:
 			earn(amt)
 			s["stats"]["cycles"] = int(s.stats.cycles) + c
 			s["cyc"][i] = int(s.cyc[i]) + c
+			if i == Balance.MAX_ORBITS - 1:
+				s["rootCyclesThisRun"] = int(s.rootCyclesThisRun) + c
+				check_zen()
 			cycle_fired.emit(i, amt)
 	s["mc"] = nxt - floorf(nxt)
 	for i in range(big_n):
@@ -439,13 +535,19 @@ func credit_away(away_sec: float) -> Dictionary:
 	var oi: int = int(s.orbits) - 1
 	if int(s.lv[oi]) > 0:
 		s["cyc"][oi] = int(s.cyc[oi]) + floori(used * speed_mult(true) / float(lay().M0))
-	return {"away": away_sec, "cap": cap, "used": used, "gain": gain}
+	var zen_now: bool = false
+	var ri: int = Balance.MAX_ORBITS - 1
+	if int(s.lv[ri]) > 0 and not bool(s.zenUnlocked):
+		var laps: int = floori(used * speed_mult(true) / float(lay().M0) * float((lay().n as Array)[ri]))
+		s["rootCyclesThisRun"] = int(s.rootCyclesThisRun) + laps
+		zen_now = check_zen()
+	return {"away": away_sec, "cap": cap, "used": used, "gain": gain, "zen": zen_now}
 
 
 func _credit_gap(gap_sec: float) -> void:
 	var r: Dictionary = credit_away(gap_sec)
 	s["lastSeen"] = now_ms()
-	if gap_sec >= Balance.OFFLINE_WINDOW_AFTER_SEC and float(r.gain) > 0.0:
+	if gap_sec >= Balance.OFFLINE_WINDOW_AFTER_SEC and (float(r.gain) > 0.0 or bool(r.zen)):
 		away_credited.emit(r)
 
 
@@ -460,7 +562,7 @@ func begin_session() -> Dictionary:
 		away = (now - float(s.lastSeen)) / 1000.0
 	if away > 5.0:
 		res = credit_away(away)
-		if away < Balance.OFFLINE_WINDOW_AFTER_SEC or float(res.gain) <= 0.0:
+		if away < Balance.OFFLINE_WINDOW_AFTER_SEC or (float(res.gain) <= 0.0 and not bool(res.zen)):
 			res = {}
 	s["lastSeen"] = now
 	save_game()
@@ -564,6 +666,31 @@ func parse_save(text: String) -> Dictionary:
 	st["settings"]["floaty"] = se.get("floaty", true) != false
 	st["settings"]["glow"] = "low" if se.get("glow", "high") == "low" else "high"
 	st["settings"]["spin"] = String(se.get("spin", "alt")) if String(se.get("spin", "alt")) in ["alt", "cw", "ccw"] else "alt"
+	st["zenUnlocked"] = o.get("zenUnlocked", false) == true
+	st["rootCyclesThisRun"] = maxi(0, floori(_num(o.get("rootCyclesThisRun"), 0.0)))
+	var cs: String = String(o.get("colourScheme", "default"))
+	st["colourScheme"] = cs if cs in Palette.IDS else "default"
+	var ob: Array = o.get("orbitBeepsOn", []) if typeof(o.get("orbitBeepsOn")) == TYPE_ARRAY else []
+	for i in range(n):
+		if i < ob.size():
+			st["orbitBeepsOn"][i] = ob[i] != false
+	var cl: Dictionary = o.get("clockSettings", {}) if typeof(o.get("clockSettings")) == TYPE_DICTIONARY else {}
+	st["clockSettings"]["h24"] = cl.get("h24", true) != false
+	st["clockSettings"]["showSeconds"] = cl.get("showSeconds", false) == true
+	var wm: Dictionary = o.get("windowMute", {}) if typeof(o.get("windowMute")) == TYPE_DICTIONARY else {}
+	st["windowMute"]["game"] = wm.get("game", false) == true
+	st["windowMute"]["clock"] = wm.get("clock", false) == true
+	st["activeWindow"] = "clock" if o.get("activeWindow", "game") == "clock" and st.zenUnlocked else "game"
+	st["undoUsed"] = o.get("undoUsed", false) == true
+	st["undoWindowOpen"] = o.get("undoWindowOpen", false) == true and not st.undoUsed
+	var snap_raw: Variant = o.get("undoSnapshot")
+	if typeof(snap_raw) == TYPE_DICTIONARY and not st.undoUsed:
+		var sub_st: Dictionary = parse_save(JSON.stringify(snap_raw))
+		if not sub_st.is_empty():
+			sub_st["undoSnapshot"] = null
+			st["undoSnapshot"] = sub_st
+	if st.undoSnapshot == null:
+		st["undoWindowOpen"] = false
 	st["rank"] = rank_for(float(st.lifetime))
 	return st
 
@@ -618,6 +745,7 @@ func load_best() -> void:
 			toast_msg.emit("Save unreadable. Started fresh.")
 	_lay = {}
 	loaded = true
+	apply_scheme()
 
 
 func has_save() -> bool:
@@ -651,6 +779,7 @@ func replace_state(st: Dictionary) -> void:
 	s = st
 	s["lastSeen"] = now_ms()
 	_lay = {}
+	apply_scheme()
 
 
 func wipe_save() -> void:
@@ -662,3 +791,4 @@ func wipe_save() -> void:
 	_lay = {}
 	loaded = true
 	started = false
+	apply_scheme()
